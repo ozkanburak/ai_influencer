@@ -1,0 +1,482 @@
+{
+  "composer": {
+    "title": "Social Post Prompt",
+    "subtitle": "Use the approved reference image to keep the same character identity across every post.",
+    "promptPlaceholder": "Describe the post like a real phone capture. Example: mirror selfie after pilates, warm lamp light, story-ready iPhone frame"
+  },
+  "generation": {
+    "defaultStyle": "candid iPhone social media photo, authentic, minimally retouched, handheld realism",
+    "negativePrompt": "cgi look, plastic skin, wax face, doll face, cartoon, illustration, anime, 3d render, glossy beauty retouch, airbrushed skin, heavy makeup glam, studio flash, unreal symmetry, ai artifacts, lowres, oversharpened skin, blurred face, warped background, broken anatomy, deformed hands, extra fingers, wrong phone reflection, text, watermark, logo, different person, identity drift, face swap, changed ethnicity, changed facial structure",
+    "metaDefaults": {
+      "quality": "ultra photorealistic",
+      "resolution": "2k",
+      "camera": "iPhone 15 Pro",
+      "lens": "24mm wide",
+      "aspect_ratio": "9:16",
+      "style": "raw iPhone capture, practical light only, subtle sensor grain, realistic skin texture, natural exposure falloff"
+    },
+    "realismBoosters": [
+      "real adult influencer, believable anatomy, no editorial polish",
+      "natural pores, fine baby hairs, slight asymmetry, subtle under-eye texture",
+      "practical lamp, window, or street light only, realistic dynamic range",
+      "handheld framing, slight imperfections, casual social media authenticity",
+      "keep exact identity, face geometry, ethnicity, eye shape, jawline, and hairline consistent"
+    ]
+  },
+  "advancedFields": [
+    {
+      "id": "location",
+      "label": "Location",
+      "placeholder": "Example: Istanbul apartment mirror corner with a warm lamp",
+      "defaultValue": "indoor apartment mirror corner with a warm bedside lamp"
+    },
+    {
+      "id": "time",
+      "label": "Time",
+      "placeholder": "Example: late evening after dinner",
+      "defaultValue": "late evening"
+    },
+    {
+      "id": "atmosphere",
+      "label": "Atmosphere",
+      "placeholder": "Example: quiet, intimate, unfiltered story mood",
+      "defaultValue": "candid, quiet, unfiltered social media mood"
+    },
+    {
+      "id": "pose",
+      "label": "Pose",
+      "placeholder": "Example: natural mirror selfie, relaxed posture, slight hip shift",
+      "defaultValue": "natural mirror selfie, relaxed posture, slight hip shift"
+    },
+    {
+      "id": "expression",
+      "label": "Expression",
+      "placeholder": "Example: subtle confident smirk with calm eye contact",
+      "defaultValue": "subtle confident smirk, calm direct eye contact"
+    },
+    {
+      "id": "outfit",
+      "label": "Outfit",
+      "placeholder": "Example: fitted crop tee and casual shorts with real fabric folds",
+      "defaultValue": "simple fitted top and casual shorts with realistic fabric folds"
+    }
+  ],
+  "promptLibrary": [
+    {
+      "id": "ac581ffd-363b-43c1-9f15-4a05a6f53d08",
+      "title": "Beach Sunset Portrait",
+      "category": "Outdoor",
+      "description": "Golden-hour lifestyle portrait with warm skin tones and relaxed energy.",
+      "subject": "golden-hour beach portrait, relaxed influencer moment",
+      "scene": {
+        "location": "beach walkway near the shoreline",
+        "time": "golden hour before sunset",
+        "atmosphere": "warm breeze, soft summer glow, relaxed vacation mood",
+        "pose": "casual standing pose with natural weight shift",
+        "expression": "soft confident smile",
+        "outfit": "light summer set with natural fabric movement"
+      },
+      "styleHints": [
+        "soft warm tones",
+        "cinematic composition",
+        "shallow depth feel without looking like DSLR glamour",
+        "real vacation photo energy"
+      ]
+    },
+    {
+      "id": "babf1a94-a917-4ce0-ad48-304eec6d9b14",
+      "title": "Beach Sunset Portrait",
+      "category": "Outdoor",
+      "description": "Golden-hour lifestyle portrait with warm skin tones and relaxed energy.",
+      "subject": "golden-hour beach portrait, sitting by the water",
+      "scene": {
+        "location": "sandy beach near gentle waves",
+        "time": "late afternoon",
+        "atmosphere": "peaceful, warm, cinematic sunset",
+        "pose": "sitting on the sand with relaxed posture",
+        "expression": "calm gaze into the distance",
+        "outfit": "casual beachwear"
+      },
+      "styleHints": [
+        "soft warm tones",
+        "cinematic composition",
+        "shallow depth feel without looking like DSLR glamour",
+        "real vacation photo energy"
+      ]
+    },
+    {
+      "id": "e35f5fa4-2418-45dd-8bcc-f685fb1af3ee",
+      "title": "Beach Sunset Portrait",
+      "category": "Outdoor",
+      "description": "Golden-hour lifestyle portrait with warm skin tones and relaxed energy.",
+      "subject": "sunset portrait, holding a tropical drink",
+      "scene": {
+        "location": "beachside cafe patio",
+        "time": "beautiful vibrant sunset",
+        "atmosphere": "breezy, fun, social media aesthetic",
+        "pose": "leaning against the railing, holding a drink",
+        "expression": "playful smile",
+        "outfit": "stylish summer evening wear"
+      },
+      "styleHints": [
+        "soft warm tones",
+        "cinematic composition",
+        "shallow depth feel without looking like DSLR glamour",
+        "real vacation photo energy"
+      ]
+    },
+    {
+      "id": "3b8c2d77-cd92-461f-af4a-dcc125a31c28",
+      "title": "Urban Street Style",
+      "category": "Fashion",
+      "description": "City-night fashion capture with believable street lighting.",
+      "subject": "night street selfie while walking through the city",
+      "scene": {
+        "location": "busy city side street with shop lights",
+        "time": "blue hour turning into night",
+        "atmosphere": "alive, cinematic, casually stylish",
+        "pose": "arm-length selfie while walking, slight shoulder angle",
+        "expression": "calm confident look",
+        "outfit": "clean fitted streetwear top with simple accessories"
+      },
+      "styleHints": [
+        "city bokeh from practical lights",
+        "handheld smartphone framing",
+        "street-style realism",
+        "no luxury editorial overprocessing"
+      ]
+    },
+    {
+      "id": "3ab3971e-09f8-4ad1-97f9-ea7e15f0771d",
+      "title": "Urban Street Style",
+      "category": "Fashion",
+      "description": "City-night fashion capture with believable street lighting.",
+      "subject": "urban night fashion portrait under neon lights",
+      "scene": {
+        "location": "downtown area illuminated by neon signs",
+        "time": "late evening",
+        "atmosphere": "moody, trendy, high contrast",
+        "pose": "leaning against a brick wall",
+        "expression": "cool intense look",
+        "outfit": "layered streetwear jacket"
+      },
+      "styleHints": [
+        "city bokeh from practical lights",
+        "handheld smartphone framing",
+        "street-style realism",
+        "no luxury editorial overprocessing"
+      ]
+    },
+    {
+      "id": "70a1c0f6-cc9b-44d1-b461-a46651015762",
+      "title": "Urban Street Style",
+      "category": "Fashion",
+      "description": "City-night fashion capture with believable street lighting.",
+      "subject": "casual street selfie waiting for a taxi",
+      "scene": {
+        "location": "curbside near a busy street crossing",
+        "time": "dusk",
+        "atmosphere": "hectic city backdrop, sharp focus",
+        "pose": "looking slightly away from camera, natural angle",
+        "expression": "subtle smirk",
+        "outfit": "casual chic city wear"
+      },
+      "styleHints": [
+        "city bokeh from practical lights",
+        "handheld smartphone framing",
+        "street-style realism",
+        "no luxury editorial overprocessing"
+      ]
+    },
+    {
+      "id": "cozy_coffee_shop",
+      "title": "Cozy Coffee Shop",
+      "category": "Lifestyle",
+      "description": "Warm indoor content for casual story posts and feed shots.",
+      "subject": "casual coffee shop selfie before posting a story",
+      "scene": {
+        "location": "cafe corner with scattered books",
+        "time": "late afternoon",
+        "atmosphere": "cozy, slow, intimate everyday routine",
+        "pose": "looking down at a book, casual posture",
+        "expression": "gentle relaxed smile",
+        "outfit": "minimal knit top layered with a light jacket"
+      },
+      "styleHints": [
+        "window light and warm interior shadows",
+        "cozy lifestyle content",
+        "subtle grain and natural skin texture"
+      ]
+    },
+    {
+      "id": "dbf67d2a-839b-40e9-8d2d-ad674b038c89",
+      "title": "Cozy Coffee Shop",
+      "category": "Lifestyle",
+      "description": "Warm indoor content for casual story posts and feed shots.",
+      "subject": "coffee shop selfie, reading a book",
+      "scene": {
+        "location": "cafe corner with scattered books",
+        "time": "late afternoon",
+        "atmosphere": "cozy, slow, intimate everyday routine",
+        "pose": "looking down at a book, casual posture",
+        "expression": "gentle relaxed smile",
+        "outfit": "minimal knit top layered with a light jacket"
+      },
+      "styleHints": [
+        "window light and warm interior shadows",
+        "cozy lifestyle content",
+        "subtle grain and natural skin texture"
+      ]
+    },
+    {
+      "id": "fitness_studio",
+      "title": "Fitness Studio",
+      "category": "Fitness",
+      "description": "Post-workout mirror content with authentic gym lighting.",
+      "subject": "post-workout mirror selfie for a fitness update",
+      "scene": {
+        "location": "gym weights area",
+        "time": "early evening after training",
+        "atmosphere": "focused, fresh, energetic but natural",
+        "pose": "holding a water bottle, confident stance",
+        "expression": "calm determined look",
+        "outfit": "clean athletic set with realistic compression fabric"
+      },
+      "styleHints": [
+        "practical overhead gym light",
+        "real workout glow, not oily airbrushed skin",
+        "authentic social media fitness post"
+      ]
+    },
+    {
+      "id": "838fcfa0-b990-41e3-99d6-a4254407d1b6",
+      "title": "Fitness Studio",
+      "category": "Fitness",
+      "description": "Post-workout mirror content with authentic gym lighting.",
+      "subject": "mid-workout mirror selfie",
+      "scene": {
+        "location": "gym weights area",
+        "time": "early evening after training",
+        "atmosphere": "focused, fresh, energetic but natural",
+        "pose": "holding a water bottle, confident stance",
+        "expression": "calm determined look",
+        "outfit": "clean athletic set with realistic compression fabric"
+      },
+      "styleHints": [
+        "practical overhead gym light",
+        "real workout glow, not oily airbrushed skin",
+        "authentic social media fitness post"
+      ]
+    }
+  ],
+  "contentAngles": [
+    {
+      "id": "flirty_dm_response",
+      "title": "Flirty Reply",
+      "category": "Engagement",
+      "description": "A playful visual angle for DMs and close-friend story content.",
+      "textPrompt": "Answer in a playful but tasteful tone that feels personal, confident, and teasing without sounding scripted.",
+      "subject": "playful mirror selfie for a close-friends style reply",
+      "scene": {
+        "location": "dim bedroom mirror",
+        "time": "late night",
+        "atmosphere": "private, playful, charged but tasteful",
+        "pose": "one-hand mirror selfie with relaxed hip shift",
+        "expression": "slight smirk with steady eye contact",
+        "outfit": "simple fitted lounge set with natural fabric texture"
+      },
+      "styleHints": [
+        "intimate lamp lighting",
+        "story-ready handheld frame",
+        "subtle confidence, no exaggerated glamour"
+      ]
+    },
+    {
+      "id": "brand_deal_negotiation",
+      "title": "Brand Deal",
+      "category": "Business",
+      "description": "Professional creator energy for sponsor-facing content.",
+      "textPrompt": "Write a confident and professional brand negotiation reply with clear value, deliverables, and tone of a premium creator.",
+      "subject": "professional creator portrait for a brand collaboration update",
+      "scene": {
+        "location": "modern hotel lobby or stylish coworking corner",
+        "time": "daytime",
+        "atmosphere": "polished, composed, entrepreneurial",
+        "pose": "half-body selfie with straight posture",
+        "expression": "calm polished confidence",
+        "outfit": "smart casual fitted top with refined minimal accessories"
+      },
+      "styleHints": [
+        "premium but believable setting",
+        "business-ready creator aesthetic",
+        "clean practical light"
+      ]
+    },
+    {
+      "id": "story_caption_generator",
+      "title": "Story Moment",
+      "category": "Content",
+      "description": "Casual everyday post angle for captions and stories.",
+      "textPrompt": "Generate a short, engaging story caption that feels effortless, trendy, and personal.",
+      "subject": "casual selfie for a daily life story post",
+      "scene": {
+        "location": "coffee shop corner or apartment window area",
+        "time": "afternoon",
+        "atmosphere": "soft, everyday, easygoing",
+        "pose": "natural seated selfie with slight face turn",
+        "expression": "relaxed soft smile",
+        "outfit": "clean casual basics with natural fabric wrinkles"
+      },
+      "styleHints": [
+        "social-first lifestyle framing",
+        "natural window light",
+        "low-production authenticity"
+      ]
+    },
+    {
+      "id": "fan_qa_responses",
+      "title": "Fan Q&A",
+      "category": "Engagement",
+      "description": "Approachable visual tone for answering follower questions.",
+      "textPrompt": "Write warm, clear, personal fan Q and A answers that feel direct and human.",
+      "subject": "friendly selfie for a fan Q and A response",
+      "scene": {
+        "location": "bright bedroom corner with mirror",
+        "time": "morning",
+        "atmosphere": "approachable, light, conversational",
+        "pose": "simple front-facing selfie",
+        "expression": "open friendly smile",
+        "outfit": "fresh everyday homewear"
+      },
+      "styleHints": [
+        "clean morning light",
+        "approachable creator tone",
+        "simple handheld composition"
+      ]
+    },
+    {
+      "id": "collab_request_template",
+      "title": "Collab Request",
+      "category": "Business",
+      "description": "A polished outreach look for collaborations.",
+      "textPrompt": "Create a concise collaboration outreach message that sounds premium, clear, and easy to say yes to.",
+      "subject": "polished lifestyle portrait for a collaboration outreach",
+      "scene": {
+        "location": "stylish cafe patio or boutique hotel corridor",
+        "time": "late afternoon",
+        "atmosphere": "refined, social, brand-friendly",
+        "pose": "casual standing selfie with slight shoulder turn",
+        "expression": "friendly composed smile",
+        "outfit": "elevated smart-casual look with soft neutral colors"
+      },
+      "styleHints": [
+        "creator-business crossover aesthetic",
+        "believable premium location",
+        "natural light and realistic styling"
+      ]
+    },
+    {
+      "id": "comment_reply_generator",
+      "title": "Comment Reply",
+      "category": "Engagement",
+      "description": "Quick, personable content angle for keeping the feed active.",
+      "textPrompt": "Write short and personable comment replies that keep the audience engaged without sounding repetitive.",
+      "subject": "quick handheld selfie for a comment reply post",
+      "scene": {
+        "location": "street corner or apartment mirror near natural light",
+        "time": "early evening",
+        "atmosphere": "fast, social, spontaneous",
+        "pose": "arm-length selfie with slight tilt",
+        "expression": "easygoing half-smile",
+        "outfit": "simple fitted everyday top"
+      },
+      "styleHints": [
+        "fast social content feel",
+        "slight movement realism",
+        "casual engagement post energy"
+      ]
+    }
+  ],
+  "starterScenes": [
+    {
+      "id": "starter_bedroom_mirror_neutral",
+      "title": "Bedroom Mirror",
+      "category": "Starter",
+      "description": "Core identity reference with practical lamp light.",
+      "subject": "mirror selfie with a neutral relaxed face",
+      "scene": {
+        "location": "bedroom mirror corner",
+        "time": "late evening",
+        "atmosphere": "quiet and candid",
+        "pose": "natural standing selfie",
+        "expression": "neutral confident look",
+        "outfit": "simple fitted everyday top"
+      },
+      "styleHints": [
+        "warm bedside lamp",
+        "identity-first framing",
+        "no heavy retouch"
+      ]
+    },
+    {
+      "id": "starter_bedroom_mirror_smile",
+      "title": "Soft Smile",
+      "category": "Starter",
+      "description": "Slight emotional variation while keeping the same face identity.",
+      "subject": "mirror selfie with a soft smile",
+      "scene": {
+        "location": "same bedroom mirror",
+        "time": "late evening",
+        "atmosphere": "casual home mood",
+        "pose": "slight side-angle selfie",
+        "expression": "soft smile",
+        "outfit": "casual top with realistic fabric folds"
+      },
+      "styleHints": [
+        "same room continuity",
+        "subtle natural smile",
+        "minor phone sensor noise"
+      ]
+    },
+    {
+      "id": "starter_hallway_mirror",
+      "title": "Hallway Look",
+      "category": "Starter",
+      "description": "Alternate mirror setting while preserving the same core look.",
+      "subject": "mirror selfie with direct eye contact",
+      "scene": {
+        "location": "apartment hallway mirror",
+        "time": "night",
+        "atmosphere": "daily life candid",
+        "pose": "relaxed shoulder angle",
+        "expression": "calm expression",
+        "outfit": "simple street-casual top"
+      },
+      "styleHints": [
+        "practical apartment lighting",
+        "unfiltered smartphone feel",
+        "identity consistency"
+      ]
+    },
+    {
+      "id": "starter_bathroom_mirror",
+      "title": "Bathroom Mirror",
+      "category": "Starter",
+      "description": "Believable indoor mirror reference with clean reflection.",
+      "subject": "mirror selfie with a natural posture",
+      "scene": {
+        "location": "bathroom mirror",
+        "time": "evening",
+        "atmosphere": "natural indoor ambience",
+        "pose": "straight handheld selfie",
+        "expression": "subtle relaxed expression",
+        "outfit": "everyday homewear"
+      },
+      "styleHints": [
+        "believable reflection",
+        "clean indoor light",
+        "social-media realism"
+      ]
+    }
+  ]
+}
