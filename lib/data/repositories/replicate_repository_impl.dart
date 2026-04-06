@@ -48,6 +48,7 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
     required String characterId,
     required Map<String, dynamic> sceneJson,
     required Map<String, dynamic> characterLock,
+    int? seed,
   }) async {
     try {
       final String prompt = _buildPrompt(
@@ -65,6 +66,9 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
             "aspect_ratio": _resolveAspectRatio(sceneJson),
             "resolution": _resolveResolution(sceneJson),
             "output_format": "jpg",
+            if (promptCatalog.generation.negativePrompt.trim().isNotEmpty)
+              "negative_prompt": promptCatalog.generation.negativePrompt,
+            "seed": ?seed,
             if (imageInput.isNotEmpty) "image_input": imageInput,
           },
         },
@@ -250,6 +254,10 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
       error.error?.toString(),
       error.response?.data?.toString(),
     ].whereType<String>().join(' ');
+
+    if (error.response?.statusCode == 429) {
+      return 'The image service is rate limiting requests right now. Please wait a few seconds and try again.';
+    }
 
     if (errorText.contains('Failed host lookup') ||
         error.error is SocketException) {

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -66,13 +68,21 @@ class _CharacterSelectionScreenState
 
     final urls = <String>[];
     String? lastFailureMessage;
+    final random = Random();
 
     for (var i = 0; i < starterScenes.length; i++) {
       if (urls.length >= _maxCandidateCount) break;
+      if (i > 0) {
+        // Space out requests to reduce 429 rate limit pressure.
+        await Future.delayed(const Duration(milliseconds: 1200));
+      }
       final result = await repository.generateScene(
         characterId: 'initial_setup_$i',
-        sceneJson: {...starterScenes[i], 'identity_mode': 'strict'},
+        // Initial candidates: loose identity + random seed so each render
+        // explores a distinct face within the DNA constraints.
+        sceneJson: {...starterScenes[i], 'identity_mode': 'loose'},
         characterLock: characterLock,
+        seed: random.nextInt(2147483647),
       );
       result.fold(
         (failure) => lastFailureMessage = failure.message,

@@ -402,80 +402,80 @@
       "id": "starter_bedroom_mirror_neutral",
       "title": "Bedroom Mirror",
       "category": "Starter",
-      "description": "Core identity reference with practical lamp light.",
-      "subject": "mirror selfie with a neutral relaxed face",
+      "description": "Close-up indoor identity reference with warm lamp light.",
+      "subject": "close-up mirror selfie, chest-up framing, neutral confident face",
       "scene": {
-        "location": "bedroom mirror corner",
+        "location": "bedroom mirror corner with warm bedside lamp",
         "time": "late evening",
-        "atmosphere": "quiet and candid",
-        "pose": "natural standing selfie",
-        "expression": "neutral confident look",
-        "outfit": "simple fitted everyday top"
+        "atmosphere": "quiet candid home mood",
+        "pose": "straight handheld selfie, chest-up framing",
+        "expression": "neutral confident look, eyes directly to lens",
+        "outfit": "simple fitted white cotton t-shirt"
       },
       "styleHints": [
-        "warm bedside lamp",
-        "identity-first framing",
+        "warm tungsten bedside lamp",
+        "chest-up identity framing",
         "no heavy retouch"
       ]
     },
     {
-      "id": "starter_bedroom_mirror_smile",
-      "title": "Soft Smile",
+      "id": "starter_cafe_window_daylight",
+      "title": "Cafe Daylight",
       "category": "Starter",
-      "description": "Slight emotional variation while keeping the same face identity.",
-      "subject": "mirror selfie with a soft smile",
+      "description": "Natural daylight portrait at a cafe window, warm smile.",
+      "subject": "handheld smartphone portrait at a cafe window, warm natural smile",
       "scene": {
-        "location": "same bedroom mirror",
-        "time": "late evening",
-        "atmosphere": "casual home mood",
-        "pose": "slight side-angle selfie",
-        "expression": "soft smile",
-        "outfit": "casual top with realistic fabric folds"
+        "location": "cafe window seat with soft daylight from the side",
+        "time": "mid morning",
+        "atmosphere": "relaxed daily life vibe",
+        "pose": "slight three-quarter angle, shoulders relaxed",
+        "expression": "genuine warm smile, small laugh lines, eyes engaged",
+        "outfit": "casual beige knit sweater, no logo"
       },
       "styleHints": [
-        "same room continuity",
-        "subtle natural smile",
-        "minor phone sensor noise"
+        "soft window daylight",
+        "natural color temperature",
+        "cafe bokeh background"
       ]
     },
     {
-      "id": "starter_hallway_mirror",
-      "title": "Hallway Look",
+      "id": "starter_street_golden_hour",
+      "title": "Golden Hour Street",
       "category": "Starter",
-      "description": "Alternate mirror setting while preserving the same core look.",
-      "subject": "mirror selfie with direct eye contact",
+      "description": "Outdoor half-body portrait during golden hour on a city street.",
+      "subject": "half-body outdoor portrait on a city sidewalk during golden hour",
       "scene": {
-        "location": "apartment hallway mirror",
-        "time": "night",
-        "atmosphere": "daily life candid",
-        "pose": "relaxed shoulder angle",
-        "expression": "calm expression",
-        "outfit": "simple street-casual top"
+        "location": "quiet city sidewalk with late sun backlight",
+        "time": "golden hour",
+        "atmosphere": "cinematic urban candid",
+        "pose": "half-body, slight head turn toward camera, hand near pocket",
+        "expression": "calm assured gaze, subtle smirk",
+        "outfit": "denim jacket over plain tee"
       },
       "styleHints": [
-        "practical apartment lighting",
-        "unfiltered smartphone feel",
-        "identity consistency"
+        "warm golden hour rim light",
+        "shallow depth of field",
+        "handheld smartphone realism"
       ]
     },
     {
-      "id": "starter_bathroom_mirror",
-      "title": "Bathroom Mirror",
+      "id": "starter_car_daylight_selfie",
+      "title": "Car Daylight",
       "category": "Starter",
-      "description": "Believable indoor mirror reference with clean reflection.",
-      "subject": "mirror selfie with a natural posture",
+      "description": "Playful daylight selfie inside a car with natural window light.",
+      "subject": "playful handheld selfie inside a parked car with daylight through window",
       "scene": {
-        "location": "bathroom mirror",
-        "time": "evening",
-        "atmosphere": "natural indoor ambience",
-        "pose": "straight handheld selfie",
-        "expression": "subtle relaxed expression",
-        "outfit": "everyday homewear"
+        "location": "driver seat of a parked car, soft daylight through side window",
+        "time": "early afternoon",
+        "atmosphere": "casual playful everyday",
+        "pose": "head tilted slightly, relaxed shoulder",
+        "expression": "playful soft smirk, eyes half squinting in the light",
+        "outfit": "sporty hoodie or light jacket"
       },
       "styleHints": [
-        "believable reflection",
-        "clean indoor light",
-        "social-media realism"
+        "cool natural daylight through car window",
+        "subtle lens flare",
+        "unfiltered smartphone feel"
       ]
     }
   ]

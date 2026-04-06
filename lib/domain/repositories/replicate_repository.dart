@@ -13,5 +13,6 @@ abstract class ReplicateRepository {
     required String characterId,
     required Map<String, dynamic> sceneJson,
     required Map<String, dynamic> characterLock,
+    int? seed,
   });
 }
