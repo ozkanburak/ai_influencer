@@ -61,14 +61,17 @@ class _ImageDetailScreenState extends State<ImageDetailScreen> {
           );
           break;
         case ImageSaveStatus.permissionDenied:
-          await _showAlert(
-            context.tr('notice'),
+          await _showExportFallbackAlert(
             result.errorMessage ??
                 context.tr('image_save_failed').replaceAll('{error}', ''),
+            includeSettings: false,
           );
           break;
         case ImageSaveStatus.permissionPermanentlyDenied:
-          await _showSettingsAlert();
+          await _showExportFallbackAlert(
+            context.tr('gallery_permission_denied_permanently'),
+            includeSettings: true,
+          );
           break;
       }
     } catch (e) {
@@ -116,17 +119,28 @@ class _ImageDetailScreenState extends State<ImageDetailScreen> {
     }
   }
 
-  Future<void> _showSettingsAlert() async {
+  Future<void> _showExportFallbackAlert(
+    String message, {
+    required bool includeSettings,
+  }) async {
     await showCupertinoDialog<void>(
       context: context,
       builder: (ctx) => CupertinoAlertDialog(
         title: Text(context.tr('notice')),
-        content: Text(context.tr('gallery_permission_denied_permanently')),
+        content: Text(message),
         actions: [
           CupertinoDialogAction(
             onPressed: () => Navigator.of(ctx).pop(),
             child: Text(context.tr('cancel')),
           ),
+          CupertinoDialogAction(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              await _shareImage();
+            },
+            child: const Text('Share'),
+          ),
+          if (includeSettings)
           CupertinoDialogAction(
             isDefaultAction: true,
             onPressed: () {

@@ -358,7 +358,6 @@ class _CharacterCreationScreenState
       return;
     }
 
-    creditService.consumeCredits(30);
     context.push('/setup/selection', extra: dnaJson);
   }
 

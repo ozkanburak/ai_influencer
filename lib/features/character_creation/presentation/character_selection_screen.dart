@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/cupertino.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/repository_providers.dart';
+import '../../../core/billing/credit_service.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/prompts/prompt_catalog.dart';
@@ -24,16 +26,24 @@ class CharacterSelectionScreen extends ConsumerStatefulWidget {
 
 class _CharacterSelectionScreenState
     extends ConsumerState<CharacterSelectionScreen> {
-  static const int _maxCandidateCount = 2;
+  static const int _maxCandidateCount = 1;
   bool _isLoading = true;
   int? _selectedIndex;
   String? _errorMessage;
   List<String> _generatedUrls = [];
+  Timer? _retryCooldownTimer;
+  int _retryCooldownSeconds = 0;
 
   @override
   void initState() {
     super.initState();
     Future.microtask(_generateInitialCharacters);
+  }
+
+  @override
+  void dispose() {
+    _retryCooldownTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _generateInitialCharacters() async {
@@ -66,21 +76,25 @@ class _CharacterSelectionScreenState
       };
     }).toList();
 
+    final random = Random();
+    starterScenes.shuffle(random);
+
     final urls = <String>[];
     String? lastFailureMessage;
-    final random = Random();
 
-    for (var i = 0; i < starterScenes.length; i++) {
+    final candidateScenes = starterScenes.take(_maxCandidateCount).toList();
+
+    for (var i = 0; i < candidateScenes.length; i++) {
       if (urls.length >= _maxCandidateCount) break;
       if (i > 0) {
-        // Space out requests to reduce 429 rate limit pressure.
-        await Future.delayed(const Duration(milliseconds: 1200));
+        // Space out starter requests to reduce Nano Banana 2 overload errors.
+        await Future.delayed(const Duration(seconds: 2));
       }
       final result = await repository.generateScene(
         characterId: 'initial_setup_$i',
-        // Initial candidates: loose identity + random seed so each render
-        // explores a distinct face within the DNA constraints.
-        sceneJson: {...starterScenes[i], 'identity_mode': 'loose'},
+        // Initial candidates: loose identity and shuffled starter scenes so
+        // the user sees genuinely different candidates before selecting one.
+        sceneJson: {...candidateScenes[i], 'identity_mode': 'loose'},
         characterLock: characterLock,
         seed: random.nextInt(2147483647),
       );
@@ -97,10 +111,15 @@ class _CharacterSelectionScreenState
 
     if (!mounted) return;
     if (urls.isEmpty) {
+      final failureMessage =
+          lastFailureMessage ?? context.tr('failed_to_generate_candidates');
+      if (_isOverloadedFailure(failureMessage)) {
+        _startRetryCooldown();
+        unawaited(_showRetryLaterNotice());
+      }
       setState(() {
         _isLoading = false;
-        _errorMessage =
-            lastFailureMessage ?? context.tr('failed_to_generate_candidates');
+        _errorMessage = failureMessage;
       });
       return;
     }
@@ -111,8 +130,60 @@ class _CharacterSelectionScreenState
     });
   }
 
+  bool _isOverloadedFailure(String message) {
+    final lower = message.toLowerCase();
+    return lower.contains('overloaded') ||
+        lower.contains('high demand') ||
+        lower.contains('e003');
+  }
+
+  void _startRetryCooldown() {
+    _retryCooldownTimer?.cancel();
+    setState(() => _retryCooldownSeconds = 30);
+    _retryCooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || _retryCooldownSeconds <= 1) {
+        timer.cancel();
+        if (mounted) {
+          setState(() => _retryCooldownSeconds = 0);
+        }
+        return;
+      }
+      setState(() => _retryCooldownSeconds -= 1);
+    });
+  }
+
+  Future<void> _showRetryLaterNotice() async {
+    await showCupertinoDialog<void>(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: Text(context.tr('notice')),
+        content: const Text(
+          'Nano Banana 2 is busy right now. Please wait 30 seconds and try again.',
+        ),
+        actions: [
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(context.tr('ok')),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _onApprove() {
     if (_selectedIndex == null || _selectedIndex! >= _generatedUrls.length) {
+      return;
+    }
+
+    final creditService = ref.read(creditServiceProvider.notifier);
+    if (!creditService.hasEnoughCredits(30)) {
+      context.push('/paywall');
+      return;
+    }
+
+    if (!creditService.consumeCredits(30)) {
+      context.push('/paywall');
       return;
     }
 
@@ -250,8 +321,13 @@ class _CharacterSelectionScreenState
             ),
             const SizedBox(height: 18),
             CupertinoButton.filled(
-              onPressed: _generateInitialCharacters,
-              child: Text(context.tr('try_again')),
+              onPressed:
+                  _retryCooldownSeconds > 0 ? null : _generateInitialCharacters,
+              child: Text(
+                _retryCooldownSeconds > 0
+                    ? '${context.tr('try_again')} (${_retryCooldownSeconds}s)'
+                    : context.tr('try_again'),
+              ),
             ),
           ],
         ),

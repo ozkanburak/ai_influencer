@@ -275,8 +275,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return;
     }
 
-    creditService.consumeCredits(15);
-
     setState(() => _isGenerating = true);
 
     final location = _valueOrCatalogDefault(catalog, 'location');
@@ -323,6 +321,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         await _showMessage('Generation failed: ${failure.message}');
       },
       (images) {
+        if (!creditService.consumeCredits(15)) {
+          if (mounted) context.push('/paywall');
+          return;
+        }
         for (final image in images) {
           ref
               .read(characterControllerProvider.notifier)

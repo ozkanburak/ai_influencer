@@ -54,79 +54,94 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
       final String prompt = _buildPrompt(
         characterLock: characterLock,
         sceneJson: sceneJson,
+        seed: seed,
       );
       final imageInput = await _buildImageInput(sceneJson);
+      const maxPredictionAttempts = 3;
+      var predictionAttempt = 0;
 
-      final response = await apiClient.dio.post(
-        'predictions',
-        data: {
-          "version": nanoBananaVersion,
-          "input": {
-            "prompt": prompt,
-            "aspect_ratio": _resolveAspectRatio(sceneJson),
-            "resolution": _resolveResolution(sceneJson),
-            "output_format": "jpg",
-            if (promptCatalog.generation.negativePrompt.trim().isNotEmpty)
-              "negative_prompt": promptCatalog.generation.negativePrompt,
-            "seed": ?seed,
-            if (imageInput.isNotEmpty) "image_input": imageInput,
+      while (predictionAttempt < maxPredictionAttempts) {
+        final response = await apiClient.dio.post(
+          'predictions',
+          data: {
+            "version": nanoBananaVersion,
+            "input": {
+              "prompt": prompt,
+              "aspect_ratio": _resolveAspectRatio(sceneJson),
+              "resolution": _resolveResolution(sceneJson),
+              "output_format": "jpg",
+              if (imageInput.isNotEmpty) "image_input": imageInput,
+            },
           },
-        },
-      );
-
-      final predictionId = response.data['id'];
-      String status = response.data['status'];
-      String? predictionError = response.data['error']?.toString();
-      String? predictionLogs = response.data['logs']?.toString();
-
-      // 2. Poll until success, failure, or timeout
-      int retryCount = 0;
-      const int maxRetries = 60; // ~180s max for 3s poll
-
-      while (status != 'succeeded' &&
-          status != 'failed' &&
-          status != 'canceled' &&
-          retryCount < maxRetries) {
-        await Future.delayed(const Duration(seconds: 3));
-        final pollResponse = await apiClient.dio.get(
-          'predictions/$predictionId',
         );
-        status = pollResponse.data['status'];
-        predictionError = pollResponse.data['error']?.toString();
-        predictionLogs = pollResponse.data['logs']?.toString();
 
-        if (status == 'succeeded') {
-          final imageUrl = pollResponse.data['output'] is List
-              ? pollResponse.data['output'][0]
-              : pollResponse.data['output'];
-          final localImagePath = await _persistImageLocally(
-            imageUrl.toString(),
-            predictionId.toString(),
+        final predictionId = response.data['id'];
+        String status = response.data['status'];
+        String? predictionError = response.data['error']?.toString();
+        String? predictionLogs = response.data['logs']?.toString();
+
+        // 2. Poll until success, failure, or timeout
+        int retryCount = 0;
+        const int maxRetries = 60; // ~180s max for 3s poll
+
+        while (status != 'succeeded' &&
+            status != 'failed' &&
+            status != 'canceled' &&
+            retryCount < maxRetries) {
+          await Future.delayed(const Duration(seconds: 3));
+          final pollResponse = await apiClient.dio.get(
+            'predictions/$predictionId',
           );
+          status = pollResponse.data['status'];
+          predictionError = pollResponse.data['error']?.toString();
+          predictionLogs = pollResponse.data['logs']?.toString();
 
-          final generatedImage = GeneratedImage(
-            id: predictionId,
-            characterId: characterId,
-            userId: 'current_user',
-            imageUrl: localImagePath,
-            sceneJson: sceneJson,
-            fullPromptPayload: pollResponse.data['input'],
-            style: sceneJson['style'] ?? 'photorealistic',
-            createdAt: DateTime.now(),
-          );
+          if (status == 'succeeded') {
+            final imageUrl = pollResponse.data['output'] is List
+                ? pollResponse.data['output'][0]
+                : pollResponse.data['output'];
+            final localImagePath = await _persistImageLocally(
+              imageUrl.toString(),
+              predictionId.toString(),
+            );
 
-          return Right([generatedImage]);
+            final generatedImage = GeneratedImage(
+              id: predictionId,
+              characterId: characterId,
+              userId: 'current_user',
+              imageUrl: localImagePath,
+              sceneJson: sceneJson,
+              fullPromptPayload: pollResponse.data['input'],
+              style: sceneJson['style'] ?? 'photorealistic',
+              createdAt: DateTime.now(),
+            );
+
+            return Right([generatedImage]);
+          }
+          retryCount++;
         }
-        retryCount++;
+
+        if (_isHighDemandFailure(predictionError, predictionLogs) &&
+            predictionAttempt < maxPredictionAttempts - 1) {
+          await Future.delayed(Duration(seconds: 4 * (predictionAttempt + 1)));
+          predictionAttempt++;
+          continue;
+        }
+
+        return Left(
+          ServerFailure(
+            _predictionFailureMessage(
+              status: status,
+              predictionError: predictionError,
+              predictionLogs: predictionLogs,
+            ),
+          ),
+        );
       }
 
-      return Left(
+      return const Left(
         ServerFailure(
-          _predictionFailureMessage(
-            status: status,
-            predictionError: predictionError,
-            predictionLogs: predictionLogs,
-          ),
+          'Generation failed because the image service stayed overloaded. Please try again in a minute.',
         ),
       );
     } on DioException catch (e) {
@@ -228,6 +243,9 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
     String? predictionLogs,
   }) {
     final error = predictionError?.trim();
+    if (_isHighDemandFailure(predictionError, predictionLogs)) {
+      return 'Generation failed because Nano Banana 2 is overloaded right now. Please wait a moment and try again.';
+    }
     if (error != null && error.isNotEmpty && error != 'null') {
       return 'Generation failed: $error';
     }
@@ -246,6 +264,14 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
     }
 
     return 'Generation timed out or failed with status: $status';
+  }
+
+  bool _isHighDemandFailure(String? predictionError, String? predictionLogs) {
+    final haystack = '${predictionError ?? ''} ${predictionLogs ?? ''}'
+        .toLowerCase();
+    return haystack.contains('high demand') ||
+        haystack.contains('service is currently unavailable') ||
+        haystack.contains('(e003)');
   }
 
   String _mapNetworkError(DioException error) {
@@ -319,6 +345,7 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
   String _buildPrompt({
     required Map<String, dynamic> characterLock,
     required Map<String, dynamic> sceneJson,
+    int? seed,
   }) {
     final hair = characterLock['hair'] as Map<String, dynamic>? ?? {};
     final eyes = characterLock['eyes'] is Map<String, dynamic>
@@ -334,35 +361,47 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
         .where((item) => item.isNotEmpty)
         .toList();
     final agePrompt = _buildAgePrompt(characterLock['age']);
+    final identityMode = sceneJson['identity_mode']?.toString() ?? 'strict';
+    final isLooseIdentity = identityMode == 'loose';
+    final negativeGuidance = promptCatalog.generation.negativePrompt
+        .split(',')
+        .map((item) => item.trim())
+        .where((item) => item.isNotEmpty)
+        .take(10)
+        .join(', ');
 
     final segments = <String>[
       'Photorealistic smartphone photo of a real person, never illustrated, never CGI, never beauty-filtered.',
+      if (seed != null) 'Variation hint $seed.',
       if (agePrompt.isNotEmpty) agePrompt,
-      'Identity lock:',
+      isLooseIdentity ? 'Starter identity direction:' : 'Identity lock:',
       if (characterLock['name'] != null) 'name ${characterLock['name']}',
       if (characterLock['age'] != null) 'age ${characterLock['age']}',
       if (characterLock['ethnicity'] != null)
         'ethnicity ${characterLock['ethnicity']}',
       if (characterLock['gender'] != null) 'gender ${characterLock['gender']}',
       if (characterLock['niche'] != null) 'niche ${characterLock['niche']}',
-      if (hair['color'] != null || hair['style'] != null)
+      if (hair['color'] != null || (!isLooseIdentity && hair['style'] != null))
         'hair ${[
           hair['color'],
-          hair['style'],
-          hair['length'],
-          hair['volume'],
+          if (!isLooseIdentity) hair['style'],
+          if (!isLooseIdentity) hair['length'],
+          if (!isLooseIdentity) hair['volume'],
         ].whereType<Object>().join(' ')}'.trim(),
-      if (eyes['color'] != null || eyes['shape'] != null)
-        'eyes ${[eyes['color'], eyes['shape']].whereType<Object>().join(' ')}'
-            .trim(),
-      if (skin.isNotEmpty)
+      if (eyes['color'] != null ||
+          (!isLooseIdentity && eyes['shape'] != null))
+        'eyes ${[
+          eyes['color'],
+          if (!isLooseIdentity) eyes['shape'],
+        ].whereType<Object>().join(' ')}'.trim(),
+      if (skin.isNotEmpty && !isLooseIdentity)
         'skin ${[
           skin['tone'],
           skin['undertone'],
           skin['texture'],
           skin['details'],
         ].whereType<Object>().join(' ')}'.trim(),
-      if (face.isNotEmpty)
+      if (face.isNotEmpty && !isLooseIdentity)
         'face ${[
           face['shape'],
           face['eyebrows'],
@@ -370,7 +409,7 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
           face['lips'],
           face['signature_feature'],
         ].whereType<Object>().join(' ')}'.trim(),
-      if (body.isNotEmpty)
+      if (body.isNotEmpty && !isLooseIdentity)
         'body ${[
           body['type'],
           body['height'],
@@ -402,11 +441,15 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
       else
         promptCatalog.generation.defaultStyle,
       ...styleHints,
-      ...promptCatalog.generation.realismBoosters,
+      ..._realismBoostersForMode(isLooseIdentity),
       if (sceneJson['reference_image_url'] != null)
         'Use the provided reference image as the exact same person identity. Match face geometry, age appearance, ethnicity, eye shape, nose shape, lip shape, hairline, and overall likeness.',
       if (sceneJson['identity_mode'] == 'strict')
         'Strict identity lock enabled: preserve the same facial identity and same visible age across every generation.',
+      if (sceneJson['identity_mode'] == 'loose')
+        'Starter candidate mode: generate visibly distinct candidate people who all fit the same age, ethnicity, gender, vibe, and niche brief. Do not create near-duplicate faces. Allow natural variation in hairstyle, outfit, camera distance, facial micro-details, and framing while keeping the same broad DNA direction.',
+      if (negativeGuidance.isNotEmpty)
+        'Avoid: $negativeGuidance.',
       'Natural sensor noise, slight real phone softness, believable shadows, true-to-life proportions.',
     ];
 
@@ -438,5 +481,18 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
     }
 
     return 'The subject is $numericAge years old and should look age-accurate.';
+  }
+
+  List<String> _realismBoostersForMode(bool isLooseIdentity) {
+    if (!isLooseIdentity) {
+      return promptCatalog.generation.realismBoosters;
+    }
+
+    return promptCatalog.generation.realismBoosters.where((item) {
+      final lower = item.toLowerCase();
+      return !lower.contains('exact identity') &&
+          !lower.contains('face geometry') &&
+          !lower.contains('hairline');
+    }).toList();
   }
 }
