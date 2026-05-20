@@ -9,6 +9,7 @@ import '../../../core/prompts/prompt_catalog.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../../domain/entities/character.dart';
 import '../../character_creation/presentation/character_state.dart';
+import 'prompt_library_sheet.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -286,6 +287,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final contentAngle = _activeContentAngle(catalog);
     final styleHints = _activeStyleHints(catalog);
 
+    // source_mode kontrolü: user_face ise referans fotoğrafa daha fazla ağırlık ver
+    final isUserFace = activeCharacter.dnaJson['source_mode'] == 'user_face';
+
     final sceneJson = {
       'subject': prompt,
       'location': location,
@@ -303,15 +307,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       'identity_mode': 'strict',
       if (activeCharacter.referenceImageUrl != null)
         'reference_image_url': activeCharacter.referenceImageUrl,
+      if (isUserFace) 'source_mode': 'user_face',
       'meta': Map<String, dynamic>.from(catalog.generation.metaDefaults),
     };
+
+    // character_lock wrapper varsa onu kullan, yoksa düz dnaJson'ı gönder
+    final dna = Map<String, dynamic>.from(activeCharacter.dnaJson);
+    final characterLock = dna['character_lock'] is Map<String, dynamic>
+        ? Map<String, dynamic>.from(dna['character_lock'] as Map)
+        : dna;
 
     final result = await ref
         .read(replicateRepositoryProvider)
         .generateScene(
           characterId: activeCharacter.id,
           sceneJson: sceneJson,
-          characterLock: Map<String, dynamic>.from(activeCharacter.dnaJson),
+          characterLock: characterLock,
         );
 
     if (!mounted) return;
@@ -320,16 +331,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       (failure) async {
         await _showMessage('Generation failed: ${failure.message}');
       },
-      (images) {
-        if (!creditService.consumeCredits(15)) {
-          if (mounted) context.push('/paywall');
+      (images) async {
+        if (images.isEmpty) {
+          await _showMessage('Generation failed: No image was returned.');
           return;
         }
+
         for (final image in images) {
           ref
               .read(characterControllerProvider.notifier)
               .addImageToActiveCharacter(image);
         }
+
+        if (!creditService.consumeCredits(15)) {
+          if (mounted) context.push('/paywall');
+          return;
+        }
+
         final preview = images.firstOrNull;
         if (preview != null) {
           context.push(
@@ -518,8 +536,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _buildCharacterCard(Character character, String? avatarUrl) {
     final dna = character.dnaJson;
+    // character_lock wrapper varsa içinden oku, yoksa düz dna'dan
+    final lock = dna['character_lock'] is Map<String, dynamic>
+        ? dna['character_lock'] as Map<String, dynamic>
+        : dna;
     final subtitle =
-        "${dna['ethnicity'] ?? ''} ${dna['gender'] ?? ''} • ${dna['niche'] ?? dna['vibe'] ?? 'Influencer'}";
+        "${lock['ethnicity'] ?? ''} ${lock['gender'] ?? ''} • ${lock['niche'] ?? lock['vibe'] ?? 'Influencer'}";
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -658,16 +680,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           if (catalog.promptLibrary.isNotEmpty) ...[
             const SizedBox(height: 14),
-            Text(
-              context.tr('prompt_library'),
-              style: TextStyle(
-                color: AppConstants.textPrimary(context),
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            _buildPromptPresetRail(catalog),
+            _buildPromptLibraryButton(catalog),
           ],
           if (catalog.contentAngles.isNotEmpty) ...[
             const SizedBox(height: 14),
@@ -789,83 +802,75 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildPromptPresetRail(PromptCatalog catalog) {
-    final uniqueTemplates = <String, List<PromptSceneTemplate>>{};
+  Widget _buildPromptLibraryButton(PromptCatalog catalog) {
+    // Kategori sayısını hesapla
+    final categories = <String>{};
     for (final t in catalog.promptLibrary) {
-      uniqueTemplates.putIfAbsent(t.title, () => []).add(t);
+      categories.add(t.category);
     }
-    final groups = uniqueTemplates.values.toList();
 
-    return SizedBox(
-      height: 126,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: groups.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (context, index) {
-          final group = groups[index];
-          final displayTemplate = group.first;
-          final selected = group.any((t) => t.id == _selectedPresetId);
-          return GestureDetector(
-            onTap: () {
-              final randomTemplate = (group.toList()..shuffle()).first;
-              _applyPromptTemplate(randomTemplate);
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 180,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: selected
-                    ? AppConstants.primarySurface(context)
-                    : AppConstants.elevatedSurface(context),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: selected
-                      ? AppConstants.primaryColor
-                      : AppConstants.border(context),
-                ),
-              ),
+    return GestureDetector(
+      onTap: () async {
+        final selected = await PromptLibrarySheet.show(
+          context,
+          templates: catalog.promptLibrary,
+          selectedId: _selectedPresetId,
+        );
+        if (selected != null) {
+          _applyPromptTemplate(selected);
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: _selectedPresetId != null
+              ? AppConstants.primaryColor.withValues(alpha: 0.10)
+              : AppConstants.elevatedSurface(context),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: _selectedPresetId != null
+                ? AppConstants.primaryColor
+                : AppConstants.border(context),
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              CupertinoIcons.square_grid_2x2,
+              color: AppConstants.primaryColor,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    displayTemplate.category,
-                    style: TextStyle(
-                      color: AppConstants.primaryColor.withValues(alpha: 0.82),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    displayTemplate.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    context.tr('prompt_library'),
                     style: TextStyle(
                       color: AppConstants.textPrimary(context),
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Expanded(
-                    child: Text(
-                      displayTemplate.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppConstants.textSecondary(context),
-                        fontSize: 12,
-                        height: 1.3,
-                      ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${catalog.promptLibrary.length} prompts · ${categories.length} categories',
+                    style: TextStyle(
+                      color: AppConstants.textSecondary(context),
+                      fontSize: 12,
                     ),
                   ),
                 ],
               ),
             ),
-          );
-        },
+            Icon(
+              CupertinoIcons.chevron_right,
+              color: AppConstants.textTertiary(context),
+              size: 16,
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -127,8 +127,9 @@ class CharacterProfileScreen extends ConsumerWidget {
                                     context.push(
                                       '/gallery/detail',
                                       extra: {
-                                        'imageUrl': imageUrl,
-                                        'heroTag': heroTag,
+                                        'imageUrls': images.map((i) => i.imageUrl).toList(),
+                                        'initialIndex': index,
+                                        'heroTagPrefix': 'gallery_',
                                       },
                                     );
                                   },

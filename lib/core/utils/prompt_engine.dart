@@ -1,19 +1,15 @@
 import 'package:ai_influencer/domain/entities/character.dart';
 
 class PromptEngine {
-  /// Compiles a complete JSON payload for Nano Banana 2 on Replicate
+  /// Compiles a complete JSON payload for GPT Image 2 on Replicate
   static Map<String, dynamic> buildReplicatePayload({
     required Character character,
     required Map<String, dynamic> sceneConfig,
     required Map<String, dynamic> metaConfig,
   }) {
     return {
-      "model": "nano-banana-2",
-      "meta": {
-        "quality": "ultra photorealistic",
-        "resolution": "2k",
-        ...metaConfig,
-      },
+      "version": "openai/gpt-image-2",
+      "meta": {"quality": "low", ...metaConfig},
       "character_lock": character.dnaJson,
       "subject": sceneConfig["subject"] ?? {},
       "scene": sceneConfig["scene"] ?? {},
@@ -24,7 +20,7 @@ class PromptEngine {
 
 class DefaultPrompts {
   static const String negative =
-      "studio lighting, professional photography, dslr, camera lens, background bokeh, perfectly smooth skin, airbrushed, cartoon, 3d render, plastic, CGI, ai generated look, high contrast, dramatic lighting, oversaturated, deformed, blurry";
+      "studio lighting, professional photography, dslr, camera lens, cartoon, 3d render, plastic, CGI, ai generated look, beauty filter, poreless skin, airbrushed skin, unreal symmetry, high contrast, dramatic lighting, oversaturated, deformed, blurry";
 
   static const Map<String, dynamic> metaIPhoneSelfie = {
     "camera_model": "iPhone 15 Pro, front camera",

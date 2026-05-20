@@ -9,19 +9,19 @@ part of 'user.dart';
 _User _$UserFromJson(Map<String, dynamic> json) => _User(
   id: json['id'] as String,
   email: json['email'] as String,
-  subscriptionTier: json['subscriptionTier'] as String? ?? 'free',
-  generationsToday: (json['generationsToday'] as num?)?.toInt() ?? 0,
-  lastGenerationDate: json['lastGenerationDate'] == null
+  subscriptionTier: json['subscription_tier'] as String? ?? 'free',
+  generationsToday: (json['generations_today'] as num?)?.toInt() ?? 0,
+  lastGenerationDate: json['last_generation_date'] == null
       ? null
-      : DateTime.parse(json['lastGenerationDate'] as String),
-  createdAt: DateTime.parse(json['createdAt'] as String),
+      : DateTime.parse(json['last_generation_date'] as String),
+  createdAt: DateTime.parse(json['created_at'] as String),
 );
 
 Map<String, dynamic> _$UserToJson(_User instance) => <String, dynamic>{
   'id': instance.id,
   'email': instance.email,
-  'subscriptionTier': instance.subscriptionTier,
-  'generationsToday': instance.generationsToday,
-  'lastGenerationDate': instance.lastGenerationDate?.toIso8601String(),
-  'createdAt': instance.createdAt.toIso8601String(),
+  'subscription_tier': instance.subscriptionTier,
+  'generations_today': instance.generationsToday,
+  'last_generation_date': instance.lastGenerationDate?.toIso8601String(),
+  'created_at': instance.createdAt.toIso8601String(),
 };

@@ -10,6 +10,7 @@ import '../../../core/billing/credit_service.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/prompts/prompt_catalog.dart';
+import '../../../core/services/supabase_service.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../../domain/entities/character.dart';
 import './character_state.dart';
@@ -26,7 +27,7 @@ class CharacterSelectionScreen extends ConsumerStatefulWidget {
 
 class _CharacterSelectionScreenState
     extends ConsumerState<CharacterSelectionScreen> {
-  static const int _maxCandidateCount = 1;
+  static const int _maxCandidateCount = 2;
   bool _isLoading = true;
   int? _selectedIndex;
   String? _errorMessage;
@@ -84,38 +85,71 @@ class _CharacterSelectionScreenState
 
     final candidateScenes = starterScenes.take(_maxCandidateCount).toList();
 
+    // Diversity directions randomize FACE STRUCTURE and VIBE only.
+    // User-selected traits (hair color, eye color, etc.) are preserved
+    // from characterLock — we only vary the bone structure and personality.
+    final facePool = [
+      'high cheekbones, sharp defined jawline, narrow nose, striking angular features',
+      'soft round face, full cheeks, button nose, gentle delicate features',
+      'heart-shaped face, pointed chin, wide-set eyes, natural everyday proportions',
+      'diamond face, prominent cheekbones, narrow forehead, realistic facial balance',
+      'oval face, balanced proportions, soft brow ridge, relaxed natural look',
+      'square jaw, strong bone structure, wide-set eyes, believable face geometry',
+      'long face, high forehead, elegant straight nose, mature realistic proportions',
+      'petite face, small chin, expressive eyes, age-accurate proportions',
+    ];
+    final vibePool = [
+      'confident candid street-photo energy, calm direct gaze',
+      'warm approachable girl-next-door charm, bright genuine smile',
+      'quiet self-assured presence, relaxed natural expression',
+      'fresh sporty energy, realistic post-workout glow',
+      'elegant understated city style, poised but casual',
+      'playful trendy social-photo mood, carefree attitude',
+      'evening restaurant snapshot mood, soft imperfect smile',
+      'minimal clean everyday look, effortless but real',
+    ];
+
+    facePool.shuffle(random);
+    vibePool.shuffle(random);
+
     for (var i = 0; i < candidateScenes.length; i++) {
       if (urls.length >= _maxCandidateCount) break;
       if (i > 0) {
-        // Space out starter requests to reduce Nano Banana 2 overload errors.
+        // Space out starter requests to reduce GPT Image 2 overload errors.
         await Future.delayed(const Duration(seconds: 2));
       }
+      // Each candidate gets a unique face structure + vibe combo.
+      // Hair color, eye color, body type etc. come from characterLock.
+      final direction =
+          '${facePool[i % facePool.length]}, '
+          '${vibePool[i % vibePool.length]}';
       final result = await repository.generateScene(
         characterId: 'initial_setup_$i',
         // Initial candidates: loose identity and shuffled starter scenes so
         // the user sees genuinely different candidates before selecting one.
-        sceneJson: {...candidateScenes[i], 'identity_mode': 'loose'},
+        sceneJson: {
+          ...candidateScenes[i],
+          'identity_mode': 'loose',
+          'diversity_direction': direction,
+        },
         characterLock: characterLock,
         seed: random.nextInt(2147483647),
       );
-      result.fold(
-        (failure) => lastFailureMessage = failure.message,
-        (images) {
-          for (final image in images) {
-            if (urls.length >= _maxCandidateCount) break;
-            urls.add(image.imageUrl);
-          }
-        },
-      );
+      result.fold((failure) => lastFailureMessage = failure.message, (images) {
+        for (final image in images) {
+          if (urls.length >= _maxCandidateCount) break;
+          urls.add(image.imageUrl);
+        }
+      });
     }
 
     if (!mounted) return;
     if (urls.isEmpty) {
       final failureMessage =
           lastFailureMessage ?? context.tr('failed_to_generate_candidates');
-      if (_isOverloadedFailure(failureMessage)) {
+      if (_isTransientModelFailure(failureMessage)) {
         _startRetryCooldown();
-        unawaited(_showRetryLaterNotice());
+        unawaited(_showRetryLaterNotice(failureMessage));
       }
       setState(() {
         _isLoading = false;
@@ -130,11 +164,13 @@ class _CharacterSelectionScreenState
     });
   }
 
-  bool _isOverloadedFailure(String message) {
+  bool _isTransientModelFailure(String message) {
     final lower = message.toLowerCase();
     return lower.contains('overloaded') ||
         lower.contains('high demand') ||
-        lower.contains('e003');
+        lower.contains('e003') ||
+        lower.contains('timeout') ||
+        lower.contains('too long to respond');
   }
 
   void _startRetryCooldown() {
@@ -152,14 +188,18 @@ class _CharacterSelectionScreenState
     });
   }
 
-  Future<void> _showRetryLaterNotice() async {
+  Future<void> _showRetryLaterNotice(String failureMessage) async {
+    final lower = failureMessage.toLowerCase();
+    final message =
+        lower.contains('timeout') || lower.contains('too long to respond')
+        ? 'GPT Image 2 is responding too slowly right now. Please wait 30 seconds and try again.'
+        : 'GPT Image 2 is busy right now. Please wait 30 seconds and try again.';
+
     await showCupertinoDialog<void>(
       context: context,
       builder: (ctx) => CupertinoAlertDialog(
         title: Text(context.tr('notice')),
-        content: const Text(
-          'Nano Banana 2 is busy right now. Please wait 30 seconds and try again.',
-        ),
+        content: Text(message),
         actions: [
           CupertinoDialogAction(
             isDefaultAction: true,
@@ -171,7 +211,7 @@ class _CharacterSelectionScreenState
     );
   }
 
-  void _onApprove() {
+  Future<void> _onApprove() async {
     if (_selectedIndex == null || _selectedIndex! >= _generatedUrls.length) {
       return;
     }
@@ -182,15 +222,21 @@ class _CharacterSelectionScreenState
       return;
     }
 
+    // Krediyi sadece BİR KERE kes
     if (!creditService.consumeCredits(30)) {
       context.push('/paywall');
       return;
     }
 
+    final userId =
+        await SupabaseService.instance.ensureAuthenticated() ??
+        SupabaseService.instance.currentUserId ??
+        'offline_user';
+
     final selectedImageUrl = _generatedUrls[_selectedIndex!];
     final character = Character(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
-      userId: 'current_user',
+      userId: userId,
       name: widget.dnaJson['name'] ?? 'InstaGen: AI Influencer',
       dnaJson: widget.dnaJson['character_lock'] ?? {},
       referenceImageUrl: selectedImageUrl,
@@ -201,6 +247,7 @@ class _CharacterSelectionScreenState
         .read(characterControllerProvider.notifier)
         .addCharacter(character, selectedImageUrl);
 
+    if (!mounted) return;
     context.go('/home');
   }
 
@@ -321,8 +368,9 @@ class _CharacterSelectionScreenState
             ),
             const SizedBox(height: 18),
             CupertinoButton.filled(
-              onPressed:
-                  _retryCooldownSeconds > 0 ? null : _generateInitialCharacters,
+              onPressed: _retryCooldownSeconds > 0
+                  ? null
+                  : _generateInitialCharacters,
               child: Text(
                 _retryCooldownSeconds > 0
                     ? '${context.tr('try_again')} (${_retryCooldownSeconds}s)'

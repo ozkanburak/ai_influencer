@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:ai_influencer/features/character_creation/presentation/character_creation_screen.dart';
 import 'package:ai_influencer/features/character_creation/presentation/character_selection_screen.dart';
+import 'package:ai_influencer/features/character_creation/presentation/use_my_face_screen.dart';
 import 'package:ai_influencer/features/home/presentation/home_screen.dart';
 import 'package:ai_influencer/features/navigation/presentation/main_shell_screen.dart';
 import 'package:ai_influencer/features/onboarding/presentation/onboarding_screen.dart';
@@ -46,6 +47,10 @@ final goRouter = GoRouter(
               builder: (context, state) => const CharacterCreationScreen(),
               routes: [
                 GoRoute(
+                  path: 'selfie',
+                  builder: (context, state) => const UseMyFaceScreen(),
+                ),
+                GoRoute(
                   path: 'selection',
                   builder: (context, state) {
                     final dnaJson = state.extra as Map<String, dynamic>? ?? {};
@@ -67,7 +72,10 @@ final goRouter = GoRouter(
                   builder: (context, state) {
                     final extras = state.extra as Map<String, dynamic>? ?? {};
                     return ImageDetailScreen(
-                      imageUrl: extras['imageUrl'] as String? ?? '',
+                      imageUrls: (extras['imageUrls'] as List<dynamic>?)?.cast<String>() ?? 
+                                 (extras['imageUrl'] != null ? [extras['imageUrl'] as String] : []),
+                      initialIndex: extras['initialIndex'] as int? ?? 0,
+                      heroTagPrefix: extras['heroTagPrefix'] as String?,
                       heroTag: extras['heroTag'] as String?,
                     );
                   },

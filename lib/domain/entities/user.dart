@@ -8,9 +8,15 @@ abstract class User with _$User {
   const factory User({
     required String id,
     required String email,
-    @Default('free') String subscriptionTier,
-    @Default(0) int generationsToday,
+    @Default('free')
+    @JsonKey(name: 'subscription_tier')
+    String subscriptionTier,
+    @Default(0)
+    @JsonKey(name: 'generations_today')
+    int generationsToday,
+    @JsonKey(name: 'last_generation_date')
     DateTime? lastGenerationDate,
+    @JsonKey(name: 'created_at')
     required DateTime createdAt,
   }) = _User;
 

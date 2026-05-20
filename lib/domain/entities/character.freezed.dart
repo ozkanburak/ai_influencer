@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Character {
 
- String get id; String get userId; String get name; Map<String, dynamic> get dnaJson; String? get referenceImageUrl; List<String> get styleTags; bool get isMainCharacter; DateTime get createdAt;
+ String get id;@JsonKey(name: 'user_id') String get userId; String get name;@JsonKey(name: 'dna_json') Map<String, dynamic> get dnaJson;@JsonKey(name: 'reference_image_url') String? get referenceImageUrl;@JsonKey(name: 'style_tags') List<String> get styleTags;@JsonKey(name: 'is_main_character') bool get isMainCharacter;@JsonKey(name: 'created_at') DateTime get createdAt;
 /// Create a copy of Character
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -48,7 +48,7 @@ abstract mixin class $CharacterCopyWith<$Res>  {
   factory $CharacterCopyWith(Character value, $Res Function(Character) _then) = _$CharacterCopyWithImpl;
 @useResult
 $Res call({
- String id, String userId, String name, Map<String, dynamic> dnaJson, String? referenceImageUrl, List<String> styleTags, bool isMainCharacter, DateTime createdAt
+ String id,@JsonKey(name: 'user_id') String userId, String name,@JsonKey(name: 'dna_json') Map<String, dynamic> dnaJson,@JsonKey(name: 'reference_image_url') String? referenceImageUrl,@JsonKey(name: 'style_tags') List<String> styleTags,@JsonKey(name: 'is_main_character') bool isMainCharacter,@JsonKey(name: 'created_at') DateTime createdAt
 });
 
 
@@ -160,7 +160,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String userId,  String name,  Map<String, dynamic> dnaJson,  String? referenceImageUrl,  List<String> styleTags,  bool isMainCharacter,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'user_id')  String userId,  String name, @JsonKey(name: 'dna_json')  Map<String, dynamic> dnaJson, @JsonKey(name: 'reference_image_url')  String? referenceImageUrl, @JsonKey(name: 'style_tags')  List<String> styleTags, @JsonKey(name: 'is_main_character')  bool isMainCharacter, @JsonKey(name: 'created_at')  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Character() when $default != null:
 return $default(_that.id,_that.userId,_that.name,_that.dnaJson,_that.referenceImageUrl,_that.styleTags,_that.isMainCharacter,_that.createdAt);case _:
@@ -181,7 +181,7 @@ return $default(_that.id,_that.userId,_that.name,_that.dnaJson,_that.referenceIm
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String userId,  String name,  Map<String, dynamic> dnaJson,  String? referenceImageUrl,  List<String> styleTags,  bool isMainCharacter,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'user_id')  String userId,  String name, @JsonKey(name: 'dna_json')  Map<String, dynamic> dnaJson, @JsonKey(name: 'reference_image_url')  String? referenceImageUrl, @JsonKey(name: 'style_tags')  List<String> styleTags, @JsonKey(name: 'is_main_character')  bool isMainCharacter, @JsonKey(name: 'created_at')  DateTime createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _Character():
 return $default(_that.id,_that.userId,_that.name,_that.dnaJson,_that.referenceImageUrl,_that.styleTags,_that.isMainCharacter,_that.createdAt);case _:
@@ -201,7 +201,7 @@ return $default(_that.id,_that.userId,_that.name,_that.dnaJson,_that.referenceIm
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String userId,  String name,  Map<String, dynamic> dnaJson,  String? referenceImageUrl,  List<String> styleTags,  bool isMainCharacter,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'user_id')  String userId,  String name, @JsonKey(name: 'dna_json')  Map<String, dynamic> dnaJson, @JsonKey(name: 'reference_image_url')  String? referenceImageUrl, @JsonKey(name: 'style_tags')  List<String> styleTags, @JsonKey(name: 'is_main_character')  bool isMainCharacter, @JsonKey(name: 'created_at')  DateTime createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Character() when $default != null:
 return $default(_that.id,_that.userId,_that.name,_that.dnaJson,_that.referenceImageUrl,_that.styleTags,_that.isMainCharacter,_that.createdAt);case _:
@@ -216,29 +216,29 @@ return $default(_that.id,_that.userId,_that.name,_that.dnaJson,_that.referenceIm
 @JsonSerializable()
 
 class _Character implements Character {
-  const _Character({required this.id, required this.userId, required this.name, required final  Map<String, dynamic> dnaJson, this.referenceImageUrl, final  List<String> styleTags = const [], this.isMainCharacter = false, required this.createdAt}): _dnaJson = dnaJson,_styleTags = styleTags;
+  const _Character({required this.id, @JsonKey(name: 'user_id') required this.userId, required this.name, @JsonKey(name: 'dna_json') required final  Map<String, dynamic> dnaJson, @JsonKey(name: 'reference_image_url') this.referenceImageUrl, @JsonKey(name: 'style_tags') final  List<String> styleTags = const [], @JsonKey(name: 'is_main_character') this.isMainCharacter = false, @JsonKey(name: 'created_at') required this.createdAt}): _dnaJson = dnaJson,_styleTags = styleTags;
   factory _Character.fromJson(Map<String, dynamic> json) => _$CharacterFromJson(json);
 
 @override final  String id;
-@override final  String userId;
+@override@JsonKey(name: 'user_id') final  String userId;
 @override final  String name;
  final  Map<String, dynamic> _dnaJson;
-@override Map<String, dynamic> get dnaJson {
+@override@JsonKey(name: 'dna_json') Map<String, dynamic> get dnaJson {
   if (_dnaJson is EqualUnmodifiableMapView) return _dnaJson;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableMapView(_dnaJson);
 }
 
-@override final  String? referenceImageUrl;
+@override@JsonKey(name: 'reference_image_url') final  String? referenceImageUrl;
  final  List<String> _styleTags;
-@override@JsonKey() List<String> get styleTags {
+@override@JsonKey(name: 'style_tags') List<String> get styleTags {
   if (_styleTags is EqualUnmodifiableListView) return _styleTags;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_styleTags);
 }
 
-@override@JsonKey() final  bool isMainCharacter;
-@override final  DateTime createdAt;
+@override@JsonKey(name: 'is_main_character') final  bool isMainCharacter;
+@override@JsonKey(name: 'created_at') final  DateTime createdAt;
 
 /// Create a copy of Character
 /// with the given fields replaced by the non-null parameter values.
@@ -273,7 +273,7 @@ abstract mixin class _$CharacterCopyWith<$Res> implements $CharacterCopyWith<$Re
   factory _$CharacterCopyWith(_Character value, $Res Function(_Character) _then) = __$CharacterCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String userId, String name, Map<String, dynamic> dnaJson, String? referenceImageUrl, List<String> styleTags, bool isMainCharacter, DateTime createdAt
+ String id,@JsonKey(name: 'user_id') String userId, String name,@JsonKey(name: 'dna_json') Map<String, dynamic> dnaJson,@JsonKey(name: 'reference_image_url') String? referenceImageUrl,@JsonKey(name: 'style_tags') List<String> styleTags,@JsonKey(name: 'is_main_character') bool isMainCharacter,@JsonKey(name: 'created_at') DateTime createdAt
 });
 
 

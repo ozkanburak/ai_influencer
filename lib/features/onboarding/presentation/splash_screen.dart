@@ -23,6 +23,17 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Future<void> _navigateToNext() async {
     // Initial delay for splash aesthetic
     await Future.delayed(const Duration(milliseconds: 1500));
+
+    // Supabase sync'in tamamlanmasını bekle (max 4 saniye ek süre).
+    // Bu sayede Supabase'den gelen veriler yüklenmeden
+    // boş state ile yönlendirme yapılmaz.
+    final controller = ref.read(characterControllerProvider.notifier);
+    var waited = 0;
+    while (!controller.isSupabaseSyncDone && waited < 4000) {
+      await Future.delayed(const Duration(milliseconds: 200));
+      waited += 200;
+    }
+
     if (mounted) {
       final appPreferences = ref.read(appPreferencesProvider);
       final characterState = ref.read(characterControllerProvider);

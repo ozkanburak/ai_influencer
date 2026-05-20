@@ -37,7 +37,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   String get _appUserId {
     final id = _customerInfo?.originalAppUserId;
-    if (id == null || id.isEmpty) return 'Not available';
+    if (id == null || id.isEmpty) {
+      final configuredId = RevenueCatService.configuredAppUserId;
+      return configuredId.isEmpty ? 'Not available' : configuredId;
+    }
     return id;
   }
 
@@ -85,7 +88,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       });
     }
   }
-
 
   Future<void> _showAlert(String title, String message) {
     return showCupertinoDialog<void>(
@@ -205,7 +207,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           : LaunchMode.platformDefault;
 
       final launched = await launchUrl(uri, mode: mode);
-      
+
       if (!launched && mounted) {
         if (uri.scheme == 'mailto') {
           _showEmailFallback(uri.path);
@@ -222,7 +224,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           final email = value.replaceFirst('mailto:', '').split('?').first;
           _showEmailFallback(email);
         } else {
-          await _showAlert(context.tr('notice'), context.tr('could_not_open_link'));
+          await _showAlert(
+            context.tr('notice'),
+            context.tr('could_not_open_link'),
+          );
         }
       }
     }
@@ -395,7 +400,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                         _SettingsRow(
                           icon: CupertinoIcons.trash,
-                          iconBackground: CupertinoColors.systemRed.withValues(alpha: 0.2),
+                          iconBackground: CupertinoColors.systemRed.withValues(
+                            alpha: 0.2,
+                          ),
                           title: context.tr('delete_all_characters'),
                           titleColor: CupertinoColors.systemRed,
                           iconColor: CupertinoColors.systemRed,
@@ -436,8 +443,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             CupertinoIcons.arrow_up_right_square,
                             color: CupertinoColors.systemGrey,
                           ),
-                          onTap: () =>
-                              _openUrl('https://burakozkan.com/instagen_privacy.html'),
+                          onTap: () => _openUrl(
+                            'https://burakozkan.com/instagen_privacy.html',
+                          ),
                         ),
                         _SettingsRow(
                           icon: CupertinoIcons.doc_text_fill,

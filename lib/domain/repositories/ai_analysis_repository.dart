@@ -1,13 +1,3 @@
-import 'package:dartz/dartz.dart';
-import '../../core/errors/failures.dart';
-
-abstract class AIAnalysisRepository {
-  /// Analyzes an image and returns a structured JSON DNA.
-  /// This follows the "Vision2JSON" strategy.
-  Future<Either<Failure, Map<String, dynamic>>> analyzeReferenceImage(
-    String imagePathOrUrl,
-  );
-
-  /// Validates if a pasted JSON string follows the required DNA structure.
-  Either<Failure, Map<String, dynamic>> validateDnaJson(String jsonString);
-}
+// This file has been deprecated and its functionality removed.
+// Face analysis is now handled via reference image + detailed DNA form
+// in UseMyFaceScreen. See: use_my_face_screen.dart

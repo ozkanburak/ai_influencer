@@ -7,12 +7,18 @@ part 'generated_image.g.dart';
 abstract class GeneratedImage with _$GeneratedImage {
   const factory GeneratedImage({
     required String id,
+    @JsonKey(name: 'character_id')
     required String characterId,
+    @JsonKey(name: 'user_id')
     required String userId,
+    @JsonKey(name: 'scene_json')
     required Map<String, dynamic> sceneJson,
+    @JsonKey(name: 'full_prompt_payload')
     required Map<String, dynamic> fullPromptPayload,
+    @JsonKey(name: 'image_url')
     required String imageUrl,
     required String style,
+    @JsonKey(name: 'created_at')
     required DateTime createdAt,
   }) = _GeneratedImage;
 

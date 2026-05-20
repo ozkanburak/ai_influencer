@@ -42,7 +42,7 @@ final class CharacterControllerProvider
 }
 
 String _$characterControllerHash() =>
-    r'7d507663809a407242fed5ae4158c2ca84bc2649';
+    r'9223e9cc1761a9e7f7a09bcfda2c8ece7ac4eceb';
 
 abstract class _$CharacterController extends $Notifier<CharacterState> {
   CharacterState build();

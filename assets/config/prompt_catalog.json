@@ -5,21 +5,21 @@
     "promptPlaceholder": "Describe the post like a real phone capture. Example: mirror selfie after pilates, warm lamp light, story-ready iPhone frame"
   },
   "generation": {
-    "defaultStyle": "candid iPhone social media photo, authentic, minimally retouched, handheld realism",
-    "negativePrompt": "cgi look, plastic skin, wax face, doll face, cartoon, illustration, anime, 3d render, glossy beauty retouch, airbrushed skin, heavy makeup glam, studio flash, unreal symmetry, ai artifacts, lowres, oversharpened skin, blurred face, warped background, broken anatomy, deformed hands, extra fingers, wrong phone reflection, text, watermark, logo, different person, identity drift, face swap, changed ethnicity, changed facial structure",
+    "defaultStyle": "candid iPhone social media photo, authentic lifestyle snapshot, practical light, natural skin texture, lightly imperfect, not over-retouched",
+    "negativePrompt": "cgi look, plastic skin, wax face, doll face, cartoon, illustration, anime, 3d render, glossy beauty retouch, airbrushed skin, poreless skin, heavy makeup glam, studio flash, unreal symmetry, overly perfect face, beauty filter, exaggerated eyes, overly white teeth, ai artifacts, lowres, oversharpened skin, blurred face, warped background, broken anatomy, deformed hands, extra fingers, wrong phone reflection, text, watermark, logo, different person, identity drift, face swap, changed ethnicity, changed facial structure",
     "metaDefaults": {
-      "quality": "ultra photorealistic",
+      "quality": "realistic phone photo",
       "resolution": "2k",
       "camera": "iPhone 15 Pro",
       "lens": "24mm wide",
-      "aspect_ratio": "9:16",
-      "style": "raw iPhone capture, practical light only, subtle sensor grain, realistic skin texture, natural exposure falloff"
+      "aspect_ratio": "2:3",
+      "style": "real iPhone capture, natural exposure, slight sensor noise, normal skin texture, casual social media photo quality"
     },
     "realismBoosters": [
-      "real adult influencer, believable anatomy, no editorial polish",
-      "natural pores, fine baby hairs, slight asymmetry, subtle under-eye texture",
+      "real adult person, believable anatomy, casual social media snapshot",
+      "natural skin texture with subtle pores, fine lines, tiny asymmetries, no beauty filter",
       "practical lamp, window, or street light only, realistic dynamic range",
-      "handheld framing, slight imperfections, casual social media authenticity",
+      "handheld framing, slight lens distortion, natural crop, occasional motion softness",
       "keep exact identity, face geometry, ethnicity, eye shape, jawline, and hairline consistent"
     ]
   },
@@ -266,6 +266,66 @@
         "practical overhead gym light",
         "real workout glow, not oily airbrushed skin",
         "authentic social media fitness post"
+      ]
+    },
+    {
+      "id": "travel_old_town",
+      "title": "Exploring Old Town",
+      "category": "Travel",
+      "description": "Wandering through historical European streets with a candid tourist vibe.",
+      "subject": "casual walking portrait in a historic street",
+      "scene": {
+        "location": "cobblestone street with old european architecture",
+        "time": "mid afternoon",
+        "atmosphere": "wanderlust, joyful, sunny travel day",
+        "pose": "walking towards the camera, looking slightly sideways",
+        "expression": "happy authentic smile",
+        "outfit": "comfortable chic travel outfit, light layers"
+      },
+      "styleHints": [
+        "sunny outdoor lighting",
+        "street photography aesthetic",
+        "natural social media travel post"
+      ]
+    },
+    {
+      "id": "wellness_skincare",
+      "title": "Morning Skincare",
+      "category": "Wellness",
+      "description": "Fresh-faced morning bathroom selfie showing off natural glow.",
+      "subject": "bathroom mirror selfie during morning skincare routine",
+      "scene": {
+        "location": "bright modern bathroom mirror",
+        "time": "early morning",
+        "atmosphere": "fresh, clean, healthy self-care routine",
+        "pose": "holding a skincare product, leaning slightly over the sink",
+        "expression": "soft relaxed smile",
+        "outfit": "white plush bathrobe or comfortable lounge set"
+      },
+      "styleHints": [
+        "bright soft bathroom lighting",
+        "clean aesthetic",
+        "authentic morning routine"
+      ]
+    },
+    {
+      "id": "nightlife_dinner_date",
+      "title": "Dinner Date Ready",
+      "category": "Nightlife",
+      "description": "Elegant evening portrait in a dimly lit, luxurious restaurant.",
+      "subject": "elegant portrait sitting at a candlelit restaurant table",
+      "scene": {
+        "location": "upscale dimly lit restaurant",
+        "time": "late evening",
+        "atmosphere": "romantic, luxurious, moody ambiance",
+        "pose": "sitting at the table, holding a glass",
+        "expression": "elegant composed smile",
+        "outfit": "stylish elegant evening wear"
+      },
+      "styleHints": [
+        "moody restaurant lighting with candle glow",
+        "high-quality evening portrait",
+        "sophisticated lifestyle content"
       ]
     }
   ],

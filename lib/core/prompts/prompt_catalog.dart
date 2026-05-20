@@ -1,7 +1,10 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class PromptCatalog {
   const PromptCatalog({
@@ -81,6 +84,19 @@ class PromptCatalog {
     return contentAngles.where((item) => item.id == id).firstOrNull;
   }
 
+  /// promptLibrary'yi değiştirip yeni bir PromptCatalog döner.
+  /// Diğer alanlar (composer, generation, advancedFields, contentAngles, starterScenes) korunur.
+  PromptCatalog _withPromptLibrary(List<PromptSceneTemplate> newLibrary) {
+    return PromptCatalog(
+      composer: composer,
+      generation: generation,
+      advancedFields: advancedFields,
+      promptLibrary: newLibrary,
+      contentAngles: contentAngles,
+      starterScenes: starterScenes,
+    );
+  }
+
   static PromptCatalog fallback() {
     return PromptCatalog(
       composer: const PromptComposer(
@@ -91,21 +107,22 @@ class PromptCatalog {
       ),
       generation: const PromptGenerationDefaults(
         defaultStyle:
-            'candid iPhone social media photo, authentic, minimally retouched',
+            'candid iPhone social media photo, authentic lifestyle snapshot, natural skin texture, lightly imperfect',
         negativePrompt:
-            'cgi look, plastic skin, cartoon, illustration, 3d render, beauty retouch, airbrushed skin, studio flash, ai artifacts, watermark, text, different person, identity drift',
+            'cgi look, plastic skin, wax face, doll face, cartoon, illustration, 3d render, beauty retouch, airbrushed skin, poreless skin, studio flash, unreal symmetry, overly perfect face, ai artifacts, watermark, text, different person, identity drift',
         metaDefaults: {
-          'quality': 'ultra photorealistic',
+          'quality': 'realistic phone photo',
           'resolution': '2k',
           'camera': 'iPhone 15 Pro',
           'lens': '24mm wide',
           'aspect_ratio': '9:16',
           'style':
-              'raw iPhone capture, practical light only, subtle sensor grain, natural skin texture',
+              'real iPhone capture, practical light only, subtle sensor grain, natural skin texture',
         },
         realismBoosters: [
-          'natural pores and believable anatomy',
-          'practical lighting only',
+          'natural pores, tiny asymmetries, and believable anatomy',
+          'practical lighting only, no beauty filter',
+          'handheld framing with slight lens distortion',
           'same identity across every generation',
         ],
       ),
@@ -302,16 +319,145 @@ class PromptContentTemplate {
 }
 
 class PromptCatalogLoader {
+  static const _cacheKey = 'prompt_templates_cache_v1';
+
+  /// Yükleme sırası:
+  /// 1. Lokal JSON'dan base catalog'u yükle (composer, generation, advancedFields, contentAngles, starterScenes)
+  /// 2. Supabase'den prompt_templates tablosunu çek → promptLibrary olarak kullan
+  /// 3. Supabase başarısız olursa → SharedPreferences cache'inden dene
+  /// 4. Cache de yoksa → lokal JSON'daki promptLibrary'yi kullan (fallback)
   static Future<PromptCatalog> load() async {
+    PromptCatalog baseCatalog;
     try {
       final raw = await rootBundle.loadString(
         'assets/config/prompt_catalog.json',
       );
-      return PromptCatalog.fromJson(
+      baseCatalog = PromptCatalog.fromJson(
         jsonDecode(raw) as Map<String, dynamic>? ?? const {},
       );
     } catch (_) {
-      return PromptCatalog.fallback();
+      baseCatalog = PromptCatalog.fallback();
+    }
+
+    // Supabase'den prompt template'leri çekmeyi dene
+    final remoteTemplates = await _fetchRemoteTemplates();
+    if (remoteTemplates.isNotEmpty) {
+      return baseCatalog._withPromptLibrary(remoteTemplates);
+    }
+
+    // Supabase başarısız → cache'den dene
+    final cachedTemplates = await _loadCachedTemplates();
+    if (cachedTemplates.isNotEmpty) {
+      return baseCatalog._withPromptLibrary(cachedTemplates);
+    }
+
+    // Hiçbiri yok → lokal JSON'daki promptLibrary ile devam et
+    return baseCatalog;
+  }
+
+  /// Supabase'den prompt_templates çek ve cache'le.
+  static Future<List<PromptSceneTemplate>> _fetchRemoteTemplates() async {
+    try {
+      final service = _lazySupabaseService;
+      if (service == null) return [];
+
+      final rawList = await service.fetchPromptTemplates();
+      if (rawList.isEmpty) return [];
+
+      final templates = rawList.map(_mapToSceneTemplate).toList();
+
+      // Başarılı çekim → SharedPreferences'a cache'le
+      _cacheTemplates(rawList);
+
+      return templates;
+    } catch (e) {
+      debugPrint('PromptCatalogLoader._fetchRemoteTemplates: $e');
+      return [];
+    }
+  }
+
+  /// SharedPreferences'tan cache'lenmiş template'leri yükle.
+  static Future<List<PromptSceneTemplate>> _loadCachedTemplates() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cached = prefs.getString(_cacheKey);
+      if (cached == null || cached.isEmpty) return [];
+
+      final rawList = (jsonDecode(cached) as List<dynamic>)
+          .map((item) => item as Map<String, dynamic>)
+          .toList();
+      return rawList.map(_mapToSceneTemplate).toList();
+    } catch (e) {
+      debugPrint('PromptCatalogLoader._loadCachedTemplates: $e');
+      return [];
+    }
+  }
+
+  /// Template'leri SharedPreferences'a cache'le.
+  static Future<void> _cacheTemplates(
+    List<Map<String, dynamic>> rawList,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_cacheKey, jsonEncode(rawList));
+    } catch (_) {}
+  }
+
+  /// Supabase row → PromptSceneTemplate dönüşümü.
+  static PromptSceneTemplate _mapToSceneTemplate(Map<String, dynamic> row) {
+    final sceneJson = row['scene_json'] as Map<String, dynamic>? ?? {};
+    final styleHints = (row['style_hints'] as List<dynamic>? ?? [])
+        .map((item) => item.toString())
+        .toList();
+
+    return PromptSceneTemplate(
+      id: row['id']?.toString() ?? '',
+      title: row['title']?.toString() ?? '',
+      category: row['category']?.toString() ?? '',
+      description: row['description']?.toString() ?? '',
+      subject: row['subject']?.toString() ?? '',
+      scene: Map<String, String>.from(
+        sceneJson.map((k, v) => MapEntry(k, v?.toString() ?? '')),
+      ),
+      styleHints: styleHints,
+    );
+  }
+
+  /// SupabaseService'i lazy olarak al (init olmamış olabilir).
+  static _SupabaseServiceProxy? get _lazySupabaseService {
+    try {
+      final svc = _SupabaseServiceProxy();
+      if (!svc.isAvailable) return null;
+      return svc;
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// SupabaseService'e doğrudan import bağımlılığı olmadan erişim.
+/// (prompt_catalog.dart → supabase_service.dart döngüsel import'u önler)
+class _SupabaseServiceProxy {
+  bool get isAvailable {
+    try {
+      return Supabase.instance.client.auth.currentUser != null ||
+          true; // prompt_templates public, auth gerekmez
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchPromptTemplates() async {
+    try {
+      final data = await Supabase.instance.client
+          .from('prompt_templates')
+          .select()
+          .eq('is_active', true)
+          .order('sort_order', ascending: true);
+      return List<Map<String, dynamic>>.from(data);
+    } catch (e) {
+      debugPrint('_SupabaseServiceProxy.fetchPromptTemplates: $e');
+      return [];
     }
   }
 }

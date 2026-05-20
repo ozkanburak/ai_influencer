@@ -8,25 +8,27 @@ part of 'character.dart';
 
 _Character _$CharacterFromJson(Map<String, dynamic> json) => _Character(
   id: json['id'] as String,
-  userId: json['userId'] as String,
+  userId: json['user_id'] as String,
   name: json['name'] as String,
-  dnaJson: json['dnaJson'] as Map<String, dynamic>,
-  referenceImageUrl: json['referenceImageUrl'] as String?,
+  dnaJson: json['dna_json'] as Map<String, dynamic>,
+  referenceImageUrl: json['reference_image_url'] as String?,
   styleTags:
-      (json['styleTags'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+      (json['style_tags'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
       const [],
-  isMainCharacter: json['isMainCharacter'] as bool? ?? false,
-  createdAt: DateTime.parse(json['createdAt'] as String),
+  isMainCharacter: json['is_main_character'] as bool? ?? false,
+  createdAt: DateTime.parse(json['created_at'] as String),
 );
 
 Map<String, dynamic> _$CharacterToJson(_Character instance) =>
     <String, dynamic>{
       'id': instance.id,
-      'userId': instance.userId,
+      'user_id': instance.userId,
       'name': instance.name,
-      'dnaJson': instance.dnaJson,
-      'referenceImageUrl': instance.referenceImageUrl,
-      'styleTags': instance.styleTags,
-      'isMainCharacter': instance.isMainCharacter,
-      'createdAt': instance.createdAt.toIso8601String(),
+      'dna_json': instance.dnaJson,
+      'reference_image_url': instance.referenceImageUrl,
+      'style_tags': instance.styleTags,
+      'is_main_character': instance.isMainCharacter,
+      'created_at': instance.createdAt.toIso8601String(),
     };

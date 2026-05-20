@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:ai_influencer/core/api/api_client.dart';
 import 'package:ai_influencer/core/errors/failures.dart';
 import 'package:ai_influencer/core/prompts/prompt_catalog.dart';
+import 'package:ai_influencer/core/services/supabase_service.dart';
 import 'package:ai_influencer/domain/entities/character.dart';
 import 'package:ai_influencer/domain/entities/generated_image.dart';
 import 'package:ai_influencer/domain/repositories/replicate_repository.dart';
@@ -17,11 +18,14 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
   final ApiClient apiClient;
   final PromptCatalog promptCatalog;
 
-  // Pinned Nano Banana 2 version from Replicate model metadata.
-  static const String nanoBananaVersion =
-      '71516450bdbeafc41df33ad538bc8cc6a90f80038a563b1260531c02d694f4fd';
+  // GPT Image 2 — official model on Replicate (no version hash needed).
+  static const String _model = 'openai/gpt-image-2';
 
   ReplicateRepositoryImpl(this.apiClient, this.promptCatalog);
+
+  /// Gerçek auth user id'sini al, yoksa fallback.
+  String get _currentUserId =>
+      SupabaseService.instance.currentUserId ?? 'current_user';
 
   @override
   Future<Either<Failure, Character>> createCharacter({
@@ -31,7 +35,7 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
     try {
       final character = Character(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
-        userId: 'current_user',
+        userId: _currentUserId,
         name: name,
         dnaJson: dnaJson,
         createdAt: DateTime.now(),
@@ -64,13 +68,14 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
         final response = await apiClient.dio.post(
           'predictions',
           data: {
-            "version": nanoBananaVersion,
+            "version": _model,
             "input": {
               "prompt": prompt,
               "aspect_ratio": _resolveAspectRatio(sceneJson),
-              "resolution": _resolveResolution(sceneJson),
-              "output_format": "jpg",
-              if (imageInput.isNotEmpty) "image_input": imageInput,
+              "quality": "low",
+              "output_format": "jpeg",
+              "number_of_images": 1,
+              if (imageInput.isNotEmpty) "input_images": imageInput,
             },
           },
         );
@@ -108,7 +113,7 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
             final generatedImage = GeneratedImage(
               id: predictionId,
               characterId: characterId,
-              userId: 'current_user',
+              userId: _currentUserId,
               imageUrl: localImagePath,
               sceneJson: sceneJson,
               fullPromptPayload: pollResponse.data['input'],
@@ -203,38 +208,15 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
 
   String _resolveAspectRatio(Map<String, dynamic> sceneJson) {
     final meta = sceneJson['meta'] as Map<String, dynamic>? ?? {};
-    final raw = (meta['aspect_ratio'] ?? sceneJson['aspect_ratio'] ?? '9:16')
+    final raw = (meta['aspect_ratio'] ?? sceneJson['aspect_ratio'] ?? '2:3')
         .toString();
-    const allowed = {
-      'match_input_image',
-      '1:1',
-      '1:4',
-      '1:8',
-      '2:3',
-      '3:2',
-      '3:4',
-      '4:1',
-      '4:3',
-      '4:5',
-      '5:4',
-      '8:1',
-      '9:16',
-      '16:9',
-      '21:9',
-    };
-    return allowed.contains(raw) ? raw : '9:16';
-  }
-
-  String _resolveResolution(Map<String, dynamic> sceneJson) {
-    final meta = sceneJson['meta'] as Map<String, dynamic>? ?? {};
-    final raw = (meta['resolution'] ?? '').toString().toLowerCase();
-    if (raw.contains('4k') || raw.contains('8k')) {
-      return '4K';
-    }
-    if (raw.contains('2k')) {
-      return '2K';
-    }
-    return '1K';
+    // GPT Image 2 only supports these three aspect ratios.
+    const allowed = {'1:1', '2:3', '3:2'};
+    // Map common portrait ratios to 2:3, landscape to 3:2.
+    if (allowed.contains(raw)) return raw;
+    if (raw == '9:16' || raw == '4:5' || raw == '3:4') return '2:3';
+    if (raw == '16:9' || raw == '5:4' || raw == '4:3') return '3:2';
+    return '2:3'; // default portrait for influencer content
   }
 
   String _predictionFailureMessage({
@@ -243,10 +225,13 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
     String? predictionLogs,
   }) {
     final error = predictionError?.trim();
-    if (_isHighDemandFailure(predictionError, predictionLogs)) {
-      return 'Generation failed because Nano Banana 2 is overloaded right now. Please wait a moment and try again.';
+    if (_isTransientModelFailure(predictionError, predictionLogs)) {
+      return _transientModelFailureMessage(predictionError, predictionLogs);
     }
     if (error != null && error.isNotEmpty && error != 'null') {
+      if (error.toLowerCase().contains('sensitive') || error.contains('E005')) {
+        return 'Yapay Zeka Güvenlik Filtresi (NSFW): Girdiğiniz bazı kelimeler (kıyafet, poz veya vücut tanımlamaları) modelin hassas içerik filtresine takıldı. Lütfen kelimeleri yumuşatarak (örn: "bikini" yerine "summer beachwear") tekrar deneyin.';
+      }
       return 'Generation failed: $error';
     }
 
@@ -266,12 +251,42 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
     return 'Generation timed out or failed with status: $status';
   }
 
+  String _transientModelFailureMessage(
+    String? predictionError,
+    String? predictionLogs,
+  ) {
+    final haystack = '${predictionError ?? ''} ${predictionLogs ?? ''}'
+        .toLowerCase();
+
+    if (haystack.contains('readtimeout') || haystack.contains('timeout')) {
+      return 'GPT Image 2 took too long to respond. Please wait 30 seconds and try again.';
+    }
+
+    return 'GPT Image 2 is overloaded right now. Please wait 30 seconds and try again.';
+  }
+
+  bool _isTransientModelFailure(
+    String? predictionError,
+    String? predictionLogs,
+  ) {
+    return _isHighDemandFailure(predictionError, predictionLogs) ||
+        _isTimeoutFailure(predictionError, predictionLogs);
+  }
+
   bool _isHighDemandFailure(String? predictionError, String? predictionLogs) {
     final haystack = '${predictionError ?? ''} ${predictionLogs ?? ''}'
         .toLowerCase();
     return haystack.contains('high demand') ||
         haystack.contains('service is currently unavailable') ||
         haystack.contains('(e003)');
+  }
+
+  bool _isTimeoutFailure(String? predictionError, String? predictionLogs) {
+    final haystack = '${predictionError ?? ''} ${predictionLogs ?? ''}'
+        .toLowerCase();
+    return haystack.contains('readtimeout') ||
+        haystack.contains('timed out') ||
+        haystack.contains('timeout');
   }
 
   String _mapNetworkError(DioException error) {
@@ -281,8 +296,19 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
       error.response?.data?.toString(),
     ].whereType<String>().join(' ');
 
+    if (error.response?.statusCode == 422) {
+      final detail = error.response?.data?.toString() ?? 'unknown';
+      return 'Invalid request to GPT Image 2: $detail';
+    }
+
     if (error.response?.statusCode == 429) {
       return 'The image service is rate limiting requests right now. Please wait a few seconds and try again.';
+    }
+
+    if (error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.receiveTimeout ||
+        errorText.toLowerCase().contains('timeout')) {
+      return 'GPT Image 2 took too long to respond. Please wait 30 seconds and try again.';
     }
 
     if (errorText.contains('Failed host lookup') ||
@@ -312,17 +338,19 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
           ? uri.pathSegments.last.split('.').last
           : 'webp';
       final fileName = '$fileId.$extension';
-      
+
       try {
         final supabase = Supabase.instance.client;
-        await supabase.storage.from('images').uploadBinary(
-          fileName,
-          Uint8List.fromList(bytes),
-          fileOptions: FileOptions(
-            contentType: _mimeTypeFromPath(fileName),
-            upsert: true,
-          ),
-        );
+        await supabase.storage
+            .from('images')
+            .uploadBinary(
+              fileName,
+              Uint8List.fromList(bytes),
+              fileOptions: FileOptions(
+                contentType: _mimeTypeFromPath(fileName),
+                upsert: true,
+              ),
+            );
         return supabase.storage.from('images').getPublicUrl(fileName);
       } catch (e) {
         final appDirectory = await getApplicationDocumentsDirectory();
@@ -371,52 +399,44 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
         .join(', ');
 
     final segments = <String>[
-      'Photorealistic smartphone photo of a real person, never illustrated, never CGI, never beauty-filtered.',
-      if (seed != null) 'Variation hint $seed.',
+      'Real candid smartphone photo of an adult person, as if captured on a phone by a friend or by the subject. Not a studio shoot, not CGI, not a beauty-filtered portrait, not a fashion campaign.',
+      if (seed != null)
+        'Unique person variant seed $seed — this seed MUST produce a completely different individual from any other seed.',
       if (agePrompt.isNotEmpty) agePrompt,
-      isLooseIdentity ? 'Starter identity direction:' : 'Identity lock:',
-      if (characterLock['name'] != null) 'name ${characterLock['name']}',
+      if (!isLooseIdentity) 'Identity lock:',
+      if (!isLooseIdentity && characterLock['name'] != null)
+        'name ${characterLock['name']}',
       if (characterLock['age'] != null) 'age ${characterLock['age']}',
+      if (characterLock['gender'] != null) 'gender ${characterLock['gender']}',
       if (characterLock['ethnicity'] != null)
         'ethnicity ${characterLock['ethnicity']}',
-      if (characterLock['gender'] != null) 'gender ${characterLock['gender']}',
       if (characterLock['niche'] != null) 'niche ${characterLock['niche']}',
-      if (hair['color'] != null || (!isLooseIdentity && hair['style'] != null))
-        'hair ${[
-          hair['color'],
-          if (!isLooseIdentity) hair['style'],
-          if (!isLooseIdentity) hair['length'],
-          if (!isLooseIdentity) hair['volume'],
-        ].whereType<Object>().join(' ')}'.trim(),
-      if (eyes['color'] != null ||
-          (!isLooseIdentity && eyes['shape'] != null))
-        'eyes ${[
-          eyes['color'],
-          if (!isLooseIdentity) eyes['shape'],
-        ].whereType<Object>().join(' ')}'.trim(),
+      // ── Hair & eyes: ALWAYS sent (user's choice) in both modes ──
+      if (hair['color'] != null || hair['style'] != null)
+        'hair ${[hair['color'], hair['style'], if (!isLooseIdentity) hair['length'], if (!isLooseIdentity) hair['volume']].whereType<Object>().join(' ')}'
+            .trim(),
+      if (eyes['color'] != null)
+        'eyes ${[eyes['color'], if (!isLooseIdentity) eyes['shape']].whereType<Object>().join(' ')}'
+            .trim(),
+      // ── Body type: ALWAYS sent ──
+      if (body['type'] != null) 'body type ${body['type']}',
+      // ── LOOSE MODE: diversity direction defines FACE STRUCTURE only ──
+      if (isLooseIdentity && sceneJson['diversity_direction'] != null)
+        'FACE STRUCTURE FOR THIS CANDIDATE (must follow exactly): ${sceneJson['diversity_direction']}. Generate a distinct believable face with this bone structure and vibe. Avoid doll-like, model-template, or overly symmetrical proportions.',
+      // ── STRICT MODE: full detailed DNA lock ──
       if (skin.isNotEmpty && !isLooseIdentity)
-        'skin ${[
-          skin['tone'],
-          skin['undertone'],
-          skin['texture'],
-          skin['details'],
-        ].whereType<Object>().join(' ')}'.trim(),
+        'skin ${[skin['tone'], skin['undertone'], skin['texture'], skin['details']].whereType<Object>().join(' ')}'
+            .trim(),
       if (face.isNotEmpty && !isLooseIdentity)
-        'face ${[
-          face['shape'],
-          face['eyebrows'],
-          face['nose'],
-          face['lips'],
-          face['signature_feature'],
-        ].whereType<Object>().join(' ')}'.trim(),
+        'face ${[face['shape'], face['eyebrows'], face['nose'], face['lips'], face['signature_feature']].whereType<Object>().join(' ')}'
+            .trim(),
       if (body.isNotEmpty && !isLooseIdentity)
-        'body ${[
-          body['type'],
-          body['height'],
-          body['frame'],
-        ].whereType<Object>().join(' ')}'.trim(),
-      if (style['fashion'] != null) 'fashion style ${style['fashion']}',
-      if (characterLock['vibe'] != null) 'vibe ${characterLock['vibe']}',
+        'body ${[body['type'], body['height'], body['frame']].whereType<Object>().join(' ')}'
+            .trim(),
+      if (style['fashion'] != null && !isLooseIdentity)
+        'fashion style ${style['fashion']}',
+      if (!isLooseIdentity && characterLock['vibe'] != null)
+        'vibe ${characterLock['vibe']}',
       'Scene:',
       if (sceneJson['subject'] != null) 'action ${sceneJson['subject']}',
       if (sceneJson['location'] != null) 'location ${sceneJson['location']}',
@@ -442,15 +462,18 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
         promptCatalog.generation.defaultStyle,
       ...styleHints,
       ..._realismBoostersForMode(isLooseIdentity),
-      if (sceneJson['reference_image_url'] != null)
-        'Use the provided reference image as the exact same person identity. Match face geometry, age appearance, ethnicity, eye shape, nose shape, lip shape, hairline, and overall likeness.',
+      if (sceneJson['reference_image_url'] != null &&
+          sceneJson['source_mode'] == 'user_face')
+        'The provided reference image is a real photo of the person. Use it as the identity anchor: preserve face shape, eye spacing, nose, lips, jawline, hairline, skin texture, and visible age. Do not beautify or de-age the person; keep natural asymmetry and normal phone-camera texture.',
+      if (sceneJson['reference_image_url'] != null &&
+          sceneJson['source_mode'] != 'user_face')
+        'Use the provided reference image as the same person identity. Match face geometry, visible age, ethnicity, eye shape, nose shape, lip shape, hairline, and overall likeness while keeping a natural phone-photo look.',
       if (sceneJson['identity_mode'] == 'strict')
-        'Strict identity lock enabled: preserve the same facial identity and same visible age across every generation.',
+        'Strict identity lock enabled: preserve the same facial identity and visible age across every generation. Keep natural skin texture, small asymmetries, real expression lines, stray hairs, and ordinary camera imperfections.',
       if (sceneJson['identity_mode'] == 'loose')
-        'Starter candidate mode: generate visibly distinct candidate people who all fit the same age, ethnicity, gender, vibe, and niche brief. Do not create near-duplicate faces. Allow natural variation in hairstyle, outfit, camera distance, facial micro-details, and framing while keeping the same broad DNA direction.',
-      if (negativeGuidance.isNotEmpty)
-        'Avoid: $negativeGuidance.',
-      'Natural sensor noise, slight real phone softness, believable shadows, true-to-life proportions.',
+        'CANDIDATE GENERATION MODE: Create a distinct believable adult who could be a real social-media creator. Attractive but not perfect: natural asymmetry, normal skin texture, realistic hair, varied facial proportions, and a real expression. Follow the appearance direction without making a poreless doll face.',
+      if (negativeGuidance.isNotEmpty) 'Avoid: $negativeGuidance.',
+      'Everyday phone-photo realism: believable shadows, true-to-life proportions, subtle pores, fine skin texture, slight lens distortion, natural crop, fabric wrinkles, imperfect posture, realistic hands, no poreless beauty-filter finish.',
     ];
 
     return segments
@@ -488,11 +511,24 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
       return promptCatalog.generation.realismBoosters;
     }
 
-    return promptCatalog.generation.realismBoosters.where((item) {
+    // In loose/diversity mode, strip ALL identity-locking phrases and replace
+    // with diversity-encouraging realism cues.
+    final filtered = promptCatalog.generation.realismBoosters.where((item) {
       final lower = item.toLowerCase();
-      return !lower.contains('exact identity') &&
+      return !lower.contains('identity') &&
           !lower.contains('face geometry') &&
-          !lower.contains('hairline');
+          !lower.contains('hairline') &&
+          !lower.contains('consistent') &&
+          !lower.contains('exact') &&
+          !lower.contains('same');
     }).toList();
+
+    filtered.add(
+      'Generate a distinct believable adult with natural facial asymmetry, '
+      'normal skin texture, real hair flyaways, varied proportions, and a casual social-media presence. '
+      'Keep the person attractive in a real-life way, not poreless, doll-like, or over-retouched.',
+    );
+
+    return filtered;
   }
 }

@@ -12,10 +12,18 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/widgets/app_image.dart';
 
 class ImageDetailScreen extends StatefulWidget {
-  final String imageUrl;
+  final List<String> imageUrls;
+  final int initialIndex;
+  final String? heroTagPrefix;
   final String? heroTag;
 
-  const ImageDetailScreen({super.key, required this.imageUrl, this.heroTag});
+  const ImageDetailScreen({
+    super.key, 
+    required this.imageUrls, 
+    this.initialIndex = 0,
+    this.heroTagPrefix,
+    this.heroTag,
+  });
 
   @override
   State<ImageDetailScreen> createState() => _ImageDetailScreenState();
@@ -24,8 +32,24 @@ class ImageDetailScreen extends StatefulWidget {
 class _ImageDetailScreenState extends State<ImageDetailScreen> {
   final ImageExportService _imageExportService = const ImageExportService();
   bool _isProcessing = false;
+  late PageController _pageController;
+  late int _currentIndex;
 
-  bool get _isNetworkImage => widget.imageUrl.startsWith('http');
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex;
+    _pageController = PageController(initialPage: _currentIndex);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  String get currentImageUrl => widget.imageUrls.isNotEmpty ? widget.imageUrls[_currentIndex] : '';
+  bool get _isNetworkImage => currentImageUrl.startsWith('http');
 
   Future<void> _showAlert(String title, String message) async {
     await showCupertinoDialog<void>(
@@ -50,7 +74,7 @@ class _ImageDetailScreenState extends State<ImageDetailScreen> {
     setState(() => _isProcessing = true);
 
     try {
-      final result = await _imageExportService.saveToGallery(widget.imageUrl);
+      final result = await _imageExportService.saveToGallery(currentImageUrl);
       if (!mounted) return;
 
       switch (result.status) {
@@ -94,7 +118,7 @@ class _ImageDetailScreenState extends State<ImageDetailScreen> {
 
     try {
       if (_isNetworkImage) {
-        final bytes = await _imageExportService.loadImageBytes(widget.imageUrl);
+        final bytes = await _imageExportService.loadImageBytes(currentImageUrl);
 
         final tempDir = await getTemporaryDirectory();
         final file = File('${tempDir.path}/shared_image.jpg');
@@ -105,7 +129,7 @@ class _ImageDetailScreenState extends State<ImageDetailScreen> {
         ], text: 'Created with InstaGen: AI Influencer');
       } else {
         await Share.shareXFiles([
-          XFile(widget.imageUrl),
+          XFile(currentImageUrl),
         ], text: 'Created with InstaGen: AI Influencer');
       }
     } catch (e) {
@@ -157,7 +181,7 @@ class _ImageDetailScreenState extends State<ImageDetailScreen> {
   Future<void> _reportImage() async {
     final subject = Uri.encodeComponent(context.tr('report_subject'));
     final body = Uri.encodeComponent(
-      context.tr('report_body').replaceAll('{url}', widget.imageUrl),
+      context.tr('report_body').replaceAll('{url}', currentImageUrl),
     );
     final mailto = 'mailto:masyersoccer20@gmail.com?subject=$subject&body=$body';
     
@@ -231,49 +255,65 @@ class _ImageDetailScreenState extends State<ImageDetailScreen> {
                   ),
                 ),
                 Expanded(
-                  child: widget.imageUrl.isEmpty
+                  child: widget.imageUrls.isEmpty
                       ? const Center(
                           child: Text(
                             'No image selected',
                             style: TextStyle(color: CupertinoColors.systemGrey),
                           ),
                         )
-                      : Center(
-                          child: Hero(
-                            tag: widget.heroTag ?? widget.imageUrl,
-                            child: InteractiveViewer(
-                              panEnabled: true,
-                              minScale: 0.5,
-                              maxScale: 4.0,
-                              child: AppImage(
-                                path: widget.imageUrl,
-                                fit: BoxFit.contain,
-                                width: double.infinity,
-                                height: double.infinity,
-                                placeholder: const CupertinoActivityIndicator(
-                                  radius: 16,
-                                ),
-                                errorWidget: const Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      CupertinoIcons
-                                          .exclamationmark_triangle_fill,
-                                      color: CupertinoColors.systemGrey,
-                                      size: 40,
+                      : PageView.builder(
+                          controller: _pageController,
+                          onPageChanged: (index) {
+                            setState(() {
+                              _currentIndex = index;
+                            });
+                          },
+                          itemCount: widget.imageUrls.length,
+                          itemBuilder: (context, index) {
+                            final imageUrl = widget.imageUrls[index];
+                            final tag = widget.heroTagPrefix != null 
+                                ? '${widget.heroTagPrefix}$index' 
+                                : (widget.heroTag ?? imageUrl);
+                                
+                            return Center(
+                              child: Hero(
+                                tag: tag,
+                                child: InteractiveViewer(
+                                  panEnabled: true,
+                                  minScale: 0.5,
+                                  maxScale: 4.0,
+                                  child: AppImage(
+                                    path: imageUrl,
+                                    fit: BoxFit.contain,
+                                    width: double.infinity,
+                                    height: double.infinity,
+                                    placeholder: const CupertinoActivityIndicator(
+                                      radius: 16,
                                     ),
-                                    SizedBox(height: 8),
-                                    Text(
-                                      'Failed to load image',
-                                      style: TextStyle(
-                                        color: CupertinoColors.systemGrey,
-                                      ),
+                                    errorWidget: const Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          CupertinoIcons
+                                              .exclamationmark_triangle_fill,
+                                          color: CupertinoColors.systemGrey,
+                                          size: 40,
+                                        ),
+                                        SizedBox(height: 8),
+                                        Text(
+                                          'Failed to load image',
+                                          style: TextStyle(
+                                            color: CupertinoColors.systemGrey,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ],
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
+                            );
+                          },
                         ),
                 ),
               ],

@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$User {
 
- String get id; String get email; String get subscriptionTier; int get generationsToday; DateTime? get lastGenerationDate; DateTime get createdAt;
+ String get id; String get email;@JsonKey(name: 'subscription_tier') String get subscriptionTier;@JsonKey(name: 'generations_today') int get generationsToday;@JsonKey(name: 'last_generation_date') DateTime? get lastGenerationDate;@JsonKey(name: 'created_at') DateTime get createdAt;
 /// Create a copy of User
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -48,7 +48,7 @@ abstract mixin class $UserCopyWith<$Res>  {
   factory $UserCopyWith(User value, $Res Function(User) _then) = _$UserCopyWithImpl;
 @useResult
 $Res call({
- String id, String email, String subscriptionTier, int generationsToday, DateTime? lastGenerationDate, DateTime createdAt
+ String id, String email,@JsonKey(name: 'subscription_tier') String subscriptionTier,@JsonKey(name: 'generations_today') int generationsToday,@JsonKey(name: 'last_generation_date') DateTime? lastGenerationDate,@JsonKey(name: 'created_at') DateTime createdAt
 });
 
 
@@ -158,7 +158,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String email,  String subscriptionTier,  int generationsToday,  DateTime? lastGenerationDate,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String email, @JsonKey(name: 'subscription_tier')  String subscriptionTier, @JsonKey(name: 'generations_today')  int generationsToday, @JsonKey(name: 'last_generation_date')  DateTime? lastGenerationDate, @JsonKey(name: 'created_at')  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _User() when $default != null:
 return $default(_that.id,_that.email,_that.subscriptionTier,_that.generationsToday,_that.lastGenerationDate,_that.createdAt);case _:
@@ -179,7 +179,7 @@ return $default(_that.id,_that.email,_that.subscriptionTier,_that.generationsTod
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String email,  String subscriptionTier,  int generationsToday,  DateTime? lastGenerationDate,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String email, @JsonKey(name: 'subscription_tier')  String subscriptionTier, @JsonKey(name: 'generations_today')  int generationsToday, @JsonKey(name: 'last_generation_date')  DateTime? lastGenerationDate, @JsonKey(name: 'created_at')  DateTime createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _User():
 return $default(_that.id,_that.email,_that.subscriptionTier,_that.generationsToday,_that.lastGenerationDate,_that.createdAt);case _:
@@ -199,7 +199,7 @@ return $default(_that.id,_that.email,_that.subscriptionTier,_that.generationsTod
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String email,  String subscriptionTier,  int generationsToday,  DateTime? lastGenerationDate,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String email, @JsonKey(name: 'subscription_tier')  String subscriptionTier, @JsonKey(name: 'generations_today')  int generationsToday, @JsonKey(name: 'last_generation_date')  DateTime? lastGenerationDate, @JsonKey(name: 'created_at')  DateTime createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _User() when $default != null:
 return $default(_that.id,_that.email,_that.subscriptionTier,_that.generationsToday,_that.lastGenerationDate,_that.createdAt);case _:
@@ -214,15 +214,15 @@ return $default(_that.id,_that.email,_that.subscriptionTier,_that.generationsTod
 @JsonSerializable()
 
 class _User implements User {
-  const _User({required this.id, required this.email, this.subscriptionTier = 'free', this.generationsToday = 0, this.lastGenerationDate, required this.createdAt});
+  const _User({required this.id, required this.email, @JsonKey(name: 'subscription_tier') this.subscriptionTier = 'free', @JsonKey(name: 'generations_today') this.generationsToday = 0, @JsonKey(name: 'last_generation_date') this.lastGenerationDate, @JsonKey(name: 'created_at') required this.createdAt});
   factory _User.fromJson(Map<String, dynamic> json) => _$UserFromJson(json);
 
 @override final  String id;
 @override final  String email;
-@override@JsonKey() final  String subscriptionTier;
-@override@JsonKey() final  int generationsToday;
-@override final  DateTime? lastGenerationDate;
-@override final  DateTime createdAt;
+@override@JsonKey(name: 'subscription_tier') final  String subscriptionTier;
+@override@JsonKey(name: 'generations_today') final  int generationsToday;
+@override@JsonKey(name: 'last_generation_date') final  DateTime? lastGenerationDate;
+@override@JsonKey(name: 'created_at') final  DateTime createdAt;
 
 /// Create a copy of User
 /// with the given fields replaced by the non-null parameter values.
@@ -257,7 +257,7 @@ abstract mixin class _$UserCopyWith<$Res> implements $UserCopyWith<$Res> {
   factory _$UserCopyWith(_User value, $Res Function(_User) _then) = __$UserCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String email, String subscriptionTier, int generationsToday, DateTime? lastGenerationDate, DateTime createdAt
+ String id, String email,@JsonKey(name: 'subscription_tier') String subscriptionTier,@JsonKey(name: 'generations_today') int generationsToday,@JsonKey(name: 'last_generation_date') DateTime? lastGenerationDate,@JsonKey(name: 'created_at') DateTime createdAt
 });
 
 

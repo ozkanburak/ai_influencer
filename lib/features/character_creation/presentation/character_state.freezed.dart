@@ -12,7 +12,7 @@ part of 'character_state.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
-mixin _$CharacterState {
+mixin _$CharacterState implements DiagnosticableTreeMixin {
 
  List<Character> get characters; String? get activeCharacterId; Map<String, List<GeneratedImage>> get characterImages;
 /// Create a copy of CharacterState
@@ -22,6 +22,12 @@ mixin _$CharacterState {
 $CharacterStateCopyWith<CharacterState> get copyWith => _$CharacterStateCopyWithImpl<CharacterState>(this as CharacterState, _$identity);
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+  properties
+    ..add(DiagnosticsProperty('type', 'CharacterState'))
+    ..add(DiagnosticsProperty('characters', characters))..add(DiagnosticsProperty('activeCharacterId', activeCharacterId))..add(DiagnosticsProperty('characterImages', characterImages));
+}
 
 @override
 bool operator ==(Object other) {
@@ -33,7 +39,7 @@ bool operator ==(Object other) {
 int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(characters),activeCharacterId,const DeepCollectionEquality().hash(characterImages));
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
   return 'CharacterState(characters: $characters, activeCharacterId: $activeCharacterId, characterImages: $characterImages)';
 }
 
@@ -207,7 +213,7 @@ return $default(_that.characters,_that.activeCharacterId,_that.characterImages);
 /// @nodoc
 
 
-class _CharacterState implements CharacterState {
+class _CharacterState with DiagnosticableTreeMixin implements CharacterState {
   const _CharacterState({final  List<Character> characters = const [], this.activeCharacterId, final  Map<String, List<GeneratedImage>> characterImages = const {}}): _characters = characters,_characterImages = characterImages;
   
 
@@ -234,6 +240,12 @@ class _CharacterState implements CharacterState {
 _$CharacterStateCopyWith<_CharacterState> get copyWith => __$CharacterStateCopyWithImpl<_CharacterState>(this, _$identity);
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+  properties
+    ..add(DiagnosticsProperty('type', 'CharacterState'))
+    ..add(DiagnosticsProperty('characters', characters))..add(DiagnosticsProperty('activeCharacterId', activeCharacterId))..add(DiagnosticsProperty('characterImages', characterImages));
+}
 
 @override
 bool operator ==(Object other) {
@@ -245,7 +257,7 @@ bool operator ==(Object other) {
 int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_characters),activeCharacterId,const DeepCollectionEquality().hash(_characterImages));
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
   return 'CharacterState(characters: $characters, activeCharacterId: $activeCharacterId, characterImages: $characterImages)';
 }
 

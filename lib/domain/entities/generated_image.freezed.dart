@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$GeneratedImage {
 
- String get id; String get characterId; String get userId; Map<String, dynamic> get sceneJson; Map<String, dynamic> get fullPromptPayload; String get imageUrl; String get style; DateTime get createdAt;
+ String get id;@JsonKey(name: 'character_id') String get characterId;@JsonKey(name: 'user_id') String get userId;@JsonKey(name: 'scene_json') Map<String, dynamic> get sceneJson;@JsonKey(name: 'full_prompt_payload') Map<String, dynamic> get fullPromptPayload;@JsonKey(name: 'image_url') String get imageUrl; String get style;@JsonKey(name: 'created_at') DateTime get createdAt;
 /// Create a copy of GeneratedImage
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -48,7 +48,7 @@ abstract mixin class $GeneratedImageCopyWith<$Res>  {
   factory $GeneratedImageCopyWith(GeneratedImage value, $Res Function(GeneratedImage) _then) = _$GeneratedImageCopyWithImpl;
 @useResult
 $Res call({
- String id, String characterId, String userId, Map<String, dynamic> sceneJson, Map<String, dynamic> fullPromptPayload, String imageUrl, String style, DateTime createdAt
+ String id,@JsonKey(name: 'character_id') String characterId,@JsonKey(name: 'user_id') String userId,@JsonKey(name: 'scene_json') Map<String, dynamic> sceneJson,@JsonKey(name: 'full_prompt_payload') Map<String, dynamic> fullPromptPayload,@JsonKey(name: 'image_url') String imageUrl, String style,@JsonKey(name: 'created_at') DateTime createdAt
 });
 
 
@@ -160,7 +160,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String characterId,  String userId,  Map<String, dynamic> sceneJson,  Map<String, dynamic> fullPromptPayload,  String imageUrl,  String style,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'character_id')  String characterId, @JsonKey(name: 'user_id')  String userId, @JsonKey(name: 'scene_json')  Map<String, dynamic> sceneJson, @JsonKey(name: 'full_prompt_payload')  Map<String, dynamic> fullPromptPayload, @JsonKey(name: 'image_url')  String imageUrl,  String style, @JsonKey(name: 'created_at')  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GeneratedImage() when $default != null:
 return $default(_that.id,_that.characterId,_that.userId,_that.sceneJson,_that.fullPromptPayload,_that.imageUrl,_that.style,_that.createdAt);case _:
@@ -181,7 +181,7 @@ return $default(_that.id,_that.characterId,_that.userId,_that.sceneJson,_that.fu
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String characterId,  String userId,  Map<String, dynamic> sceneJson,  Map<String, dynamic> fullPromptPayload,  String imageUrl,  String style,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'character_id')  String characterId, @JsonKey(name: 'user_id')  String userId, @JsonKey(name: 'scene_json')  Map<String, dynamic> sceneJson, @JsonKey(name: 'full_prompt_payload')  Map<String, dynamic> fullPromptPayload, @JsonKey(name: 'image_url')  String imageUrl,  String style, @JsonKey(name: 'created_at')  DateTime createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _GeneratedImage():
 return $default(_that.id,_that.characterId,_that.userId,_that.sceneJson,_that.fullPromptPayload,_that.imageUrl,_that.style,_that.createdAt);case _:
@@ -201,7 +201,7 @@ return $default(_that.id,_that.characterId,_that.userId,_that.sceneJson,_that.fu
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String characterId,  String userId,  Map<String, dynamic> sceneJson,  Map<String, dynamic> fullPromptPayload,  String imageUrl,  String style,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'character_id')  String characterId, @JsonKey(name: 'user_id')  String userId, @JsonKey(name: 'scene_json')  Map<String, dynamic> sceneJson, @JsonKey(name: 'full_prompt_payload')  Map<String, dynamic> fullPromptPayload, @JsonKey(name: 'image_url')  String imageUrl,  String style, @JsonKey(name: 'created_at')  DateTime createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _GeneratedImage() when $default != null:
 return $default(_that.id,_that.characterId,_that.userId,_that.sceneJson,_that.fullPromptPayload,_that.imageUrl,_that.style,_that.createdAt);case _:
@@ -216,29 +216,29 @@ return $default(_that.id,_that.characterId,_that.userId,_that.sceneJson,_that.fu
 @JsonSerializable()
 
 class _GeneratedImage implements GeneratedImage {
-  const _GeneratedImage({required this.id, required this.characterId, required this.userId, required final  Map<String, dynamic> sceneJson, required final  Map<String, dynamic> fullPromptPayload, required this.imageUrl, required this.style, required this.createdAt}): _sceneJson = sceneJson,_fullPromptPayload = fullPromptPayload;
+  const _GeneratedImage({required this.id, @JsonKey(name: 'character_id') required this.characterId, @JsonKey(name: 'user_id') required this.userId, @JsonKey(name: 'scene_json') required final  Map<String, dynamic> sceneJson, @JsonKey(name: 'full_prompt_payload') required final  Map<String, dynamic> fullPromptPayload, @JsonKey(name: 'image_url') required this.imageUrl, required this.style, @JsonKey(name: 'created_at') required this.createdAt}): _sceneJson = sceneJson,_fullPromptPayload = fullPromptPayload;
   factory _GeneratedImage.fromJson(Map<String, dynamic> json) => _$GeneratedImageFromJson(json);
 
 @override final  String id;
-@override final  String characterId;
-@override final  String userId;
+@override@JsonKey(name: 'character_id') final  String characterId;
+@override@JsonKey(name: 'user_id') final  String userId;
  final  Map<String, dynamic> _sceneJson;
-@override Map<String, dynamic> get sceneJson {
+@override@JsonKey(name: 'scene_json') Map<String, dynamic> get sceneJson {
   if (_sceneJson is EqualUnmodifiableMapView) return _sceneJson;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableMapView(_sceneJson);
 }
 
  final  Map<String, dynamic> _fullPromptPayload;
-@override Map<String, dynamic> get fullPromptPayload {
+@override@JsonKey(name: 'full_prompt_payload') Map<String, dynamic> get fullPromptPayload {
   if (_fullPromptPayload is EqualUnmodifiableMapView) return _fullPromptPayload;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableMapView(_fullPromptPayload);
 }
 
-@override final  String imageUrl;
+@override@JsonKey(name: 'image_url') final  String imageUrl;
 @override final  String style;
-@override final  DateTime createdAt;
+@override@JsonKey(name: 'created_at') final  DateTime createdAt;
 
 /// Create a copy of GeneratedImage
 /// with the given fields replaced by the non-null parameter values.
@@ -273,7 +273,7 @@ abstract mixin class _$GeneratedImageCopyWith<$Res> implements $GeneratedImageCo
   factory _$GeneratedImageCopyWith(_GeneratedImage value, $Res Function(_GeneratedImage) _then) = __$GeneratedImageCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String characterId, String userId, Map<String, dynamic> sceneJson, Map<String, dynamic> fullPromptPayload, String imageUrl, String style, DateTime createdAt
+ String id,@JsonKey(name: 'character_id') String characterId,@JsonKey(name: 'user_id') String userId,@JsonKey(name: 'scene_json') Map<String, dynamic> sceneJson,@JsonKey(name: 'full_prompt_payload') Map<String, dynamic> fullPromptPayload,@JsonKey(name: 'image_url') String imageUrl, String style,@JsonKey(name: 'created_at') DateTime createdAt
 });
 
 

@@ -25,9 +25,7 @@ class _CharacterCreationScreenState
     text: 'Lifestyle creator',
   );
   final TextEditingController _signatureFeatureController =
-      TextEditingController(
-        text: 'clean smile, polished camera presence',
-      );
+      TextEditingController(text: 'clean smile, polished camera presence');
   final TextEditingController _personalityController = TextEditingController(
     text: 'Confident, elegant, composed',
   );
@@ -36,23 +34,27 @@ class _CharacterCreationScreenState
   );
 
   int _currentStep = 0;
+  bool _showAdvanced = false;
 
+  // ── Core fields (always visible) ──
   String gender = 'Female';
   String ethnicity = 'Caucasian';
+  String hairColor = 'Blonde';
+  String hairStyle = 'Soft waves';
+  String eyeColor = 'Green';
+  String bodyType = 'Slim';
+
+  // ── Advanced fields (hidden by default) ──
   String skinTone = 'Olive';
   String skinUndertone = 'Neutral';
   String skinTexture = 'Smooth natural';
-  String hairColor = 'Blonde';
-  String hairStyle = 'Soft waves';
   String hairLength = 'Long';
   String hairVolume = 'Medium volume';
-  String eyeColor = 'Green';
   String eyeShape = 'Almond';
   String facialShape = 'Oval';
   String eyebrowStyle = 'Soft arched';
   String noseShape = 'Straight';
   String lipShape = 'Balanced full';
-  String bodyType = 'Slim';
   String height = '168 cm';
   String bodyFrame = 'Balanced proportions';
 
@@ -67,24 +69,6 @@ class _CharacterCreationScreenState
     'South Asian',
     'Latina',
     'Mixed',
-  ];
-  static const _skinTones = [
-    'Porcelain',
-    'Fair',
-    'Light beige',
-    'Olive',
-    'Tan',
-    'Deep',
-    'Rich deep',
-  ];
-  static const _skinUndertones = ['Cool', 'Neutral', 'Warm', 'Golden'];
-  static const _skinTextures = [
-    'Smooth natural',
-    'Soft freckles',
-    'Glass skin',
-    'Velvet matte',
-    'Mature texture',
-    'Sun-kissed texture',
   ];
   static const _hairColors = [
     'Platinum blonde',
@@ -109,6 +93,43 @@ class _CharacterCreationScreenState
     'Ponytail',
     'Pixie',
   ];
+  static const _eyeColors = [
+    'Blue',
+    'Green',
+    'Brown',
+    'Hazel',
+    'Grey',
+    'Amber',
+  ];
+  static const _bodyTypes = [
+    'Slim',
+    'Athletic',
+    'Curvy',
+    'Hourglass',
+    'Lean fit',
+    'Petite',
+    'Plus-size',
+  ];
+
+  // ── Advanced option lists ──
+  static const _skinTones = [
+    'Porcelain',
+    'Fair',
+    'Light beige',
+    'Olive',
+    'Tan',
+    'Deep',
+    'Rich deep',
+  ];
+  static const _skinUndertones = ['Cool', 'Neutral', 'Warm', 'Golden'];
+  static const _skinTextures = [
+    'Smooth natural',
+    'Soft freckles',
+    'Natural glow',
+    'Velvet matte',
+    'Mature texture',
+    'Sun-kissed texture',
+  ];
   static const _hairLengths = [
     'Pixie short',
     'Short',
@@ -121,14 +142,6 @@ class _CharacterCreationScreenState
     'Medium volume',
     'Full volume',
     'Thick textured',
-  ];
-  static const _eyeColors = [
-    'Blue',
-    'Green',
-    'Brown',
-    'Hazel',
-    'Grey',
-    'Amber',
   ];
   static const _eyeShapes = [
     'Almond',
@@ -166,15 +179,6 @@ class _CharacterCreationScreenState
     'Wide smile',
     'Defined cupid bow',
     'Natural slim',
-  ];
-  static const _bodyTypes = [
-    'Slim',
-    'Athletic',
-    'Curvy',
-    'Hourglass',
-    'Lean fit',
-    'Petite',
-    'Plus-size',
   ];
   static const _heights = [
     '155 cm',
@@ -282,7 +286,8 @@ class _CharacterCreationScreenState
   void _nextStep() {
     FocusScope.of(context).unfocus();
 
-    if (_currentStep < 3) {
+    // Step 1 → Step 2
+    if (_currentStep < 1) {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
@@ -290,6 +295,7 @@ class _CharacterCreationScreenState
       return;
     }
 
+    // Step 2 → Generate
     final name = _nameController.text.trim().isEmpty
         ? 'InstaGen Persona'
         : _nameController.text.trim();
@@ -324,10 +330,7 @@ class _CharacterCreationScreenState
           'length': hairLength,
           'volume': hairVolume,
         },
-        'eyes': {
-          'color': eyeColor,
-          'shape': eyeShape,
-        },
+        'eyes': {'color': eyeColor, 'shape': eyeShape},
         'skin': {
           'tone': skinTone,
           'undertone': skinUndertone,
@@ -340,14 +343,8 @@ class _CharacterCreationScreenState
           'lips': lipShape,
           'signature_feature': signatureValue,
         },
-        'body': {
-          'type': bodyType,
-          'height': height,
-          'frame': bodyFrame,
-        },
-        'style': {
-          'fashion': styleValue,
-        },
+        'body': {'type': bodyType, 'height': height, 'frame': bodyFrame},
+        'style': {'fashion': styleValue},
         'vibe': personalityValue,
       },
     };
@@ -390,20 +387,19 @@ class _CharacterCreationScreenState
         child: Column(
           children: [
             Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: _buildUseMyFaceCard(),
+            ),
+            Padding(
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
-              child: StepIndicator(currentStep: _currentStep, totalSteps: 4),
+              child: StepIndicator(currentStep: _currentStep, totalSteps: 2),
             ),
             Expanded(
               child: PageView(
                 controller: _pageController,
                 physics: const NeverScrollableScrollPhysics(),
                 onPageChanged: (step) => setState(() => _currentStep = step),
-                children: [
-                  _buildBasicInfo(),
-                  _buildAppearance(),
-                  _buildFaceAndBody(),
-                  _buildPersona(),
-                ],
+                children: [_buildStepOne(), _buildStepTwo()],
               ),
             ),
             Padding(
@@ -412,7 +408,7 @@ class _CharacterCreationScreenState
                 width: double.infinity,
                 child: CupertinoButton.filled(
                   onPressed: _nextStep,
-                  child: _currentStep == 3
+                  child: _currentStep == 1
                       ? Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -443,7 +439,10 @@ class _CharacterCreationScreenState
     );
   }
 
-  Widget _buildBasicInfo() {
+  // ════════════════════════════════════════════════════════════
+  //  STEP 1 — Identity & Basics
+  // ════════════════════════════════════════════════════════════
+  Widget _buildStepOne() {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
@@ -473,6 +472,13 @@ class _CharacterCreationScreenState
             keyboardType: TextInputType.number,
           ),
           const SizedBox(height: 16),
+          _buildPickerField(
+            label: context.tr('ethnicity'),
+            value: ethnicity,
+            values: _ethnicities,
+            onSelected: (value) => setState(() => ethnicity = value),
+          ),
+          const SizedBox(height: 16),
           _buildTextField(
             'Creator Niche',
             _nicheController,
@@ -483,7 +489,10 @@ class _CharacterCreationScreenState
     );
   }
 
-  Widget _buildAppearance() {
+  // ════════════════════════════════════════════════════════════
+  //  STEP 2 — Look & Style + Advanced toggle
+  // ════════════════════════════════════════════════════════════
+  Widget _buildStepTwo() {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
@@ -491,37 +500,10 @@ class _CharacterCreationScreenState
         children: [
           _buildSectionHeader(
             title: context.tr('appearance'),
-            subtitle:
-                'Lock the visible identity: skin, hair, eyes, and overall silhouette.',
+            subtitle: 'Define the look and style of your influencer.',
           ),
-          _buildPickerField(
-            label: context.tr('ethnicity'),
-            value: ethnicity,
-            values: _ethnicities,
-            onSelected: (value) => setState(() => ethnicity = value),
-          ),
-          const SizedBox(height: 16),
-          _buildPickerField(
-            label: context.tr('skin_tone'),
-            value: skinTone,
-            values: _skinTones,
-            onSelected: (value) => setState(() => skinTone = value),
-          ),
-          const SizedBox(height: 16),
-          _buildPickerField(
-            label: 'Skin Undertone',
-            value: skinUndertone,
-            values: _skinUndertones,
-            onSelected: (value) => setState(() => skinUndertone = value),
-          ),
-          const SizedBox(height: 16),
-          _buildPickerField(
-            label: 'Skin Texture',
-            value: skinTexture,
-            values: _skinTextures,
-            onSelected: (value) => setState(() => skinTexture = value),
-          ),
-          const SizedBox(height: 16),
+
+          // ── Core appearance fields ──
           _buildPickerField(
             label: context.tr('hair_color'),
             value: hairColor,
@@ -537,74 +519,10 @@ class _CharacterCreationScreenState
           ),
           const SizedBox(height: 16),
           _buildPickerField(
-            label: 'Hair Length',
-            value: hairLength,
-            values: _hairLengths,
-            onSelected: (value) => setState(() => hairLength = value),
-          ),
-          const SizedBox(height: 16),
-          _buildPickerField(
-            label: 'Hair Volume',
-            value: hairVolume,
-            values: _hairVolumes,
-            onSelected: (value) => setState(() => hairVolume = value),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFaceAndBody() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSectionHeader(
-            title: 'Face & Body',
-            subtitle:
-                'Define the facial structure and body proportions we should preserve from image to image.',
-          ),
-          _buildPickerField(
             label: context.tr('eye_color'),
             value: eyeColor,
             values: _eyeColors,
             onSelected: (value) => setState(() => eyeColor = value),
-          ),
-          const SizedBox(height: 16),
-          _buildPickerField(
-            label: 'Eye Shape',
-            value: eyeShape,
-            values: _eyeShapes,
-            onSelected: (value) => setState(() => eyeShape = value),
-          ),
-          const SizedBox(height: 16),
-          _buildPickerField(
-            label: 'Face Shape',
-            value: facialShape,
-            values: _facialShapes,
-            onSelected: (value) => setState(() => facialShape = value),
-          ),
-          const SizedBox(height: 16),
-          _buildPickerField(
-            label: 'Eyebrow Style',
-            value: eyebrowStyle,
-            values: _eyebrowStyles,
-            onSelected: (value) => setState(() => eyebrowStyle = value),
-          ),
-          const SizedBox(height: 16),
-          _buildPickerField(
-            label: 'Nose Shape',
-            value: noseShape,
-            values: _noseShapes,
-            onSelected: (value) => setState(() => noseShape = value),
-          ),
-          const SizedBox(height: 16),
-          _buildPickerField(
-            label: 'Lip Shape',
-            value: lipShape,
-            values: _lipShapes,
-            onSelected: (value) => setState(() => lipShape = value),
           ),
           const SizedBox(height: 16),
           _buildPickerField(
@@ -614,42 +532,6 @@ class _CharacterCreationScreenState
             onSelected: (value) => setState(() => bodyType = value),
           ),
           const SizedBox(height: 16),
-          _buildPickerField(
-            label: 'Height',
-            value: height,
-            values: _heights,
-            onSelected: (value) => setState(() => height = value),
-          ),
-          const SizedBox(height: 16),
-          _buildPickerField(
-            label: 'Body Frame',
-            value: bodyFrame,
-            values: _bodyFrames,
-            onSelected: (value) => setState(() => bodyFrame = value),
-          ),
-          const SizedBox(height: 16),
-          _buildTextField(
-            'Signature Feature',
-            _signatureFeatureController,
-            'e.g. beauty mark, sharp jawline, bright smile',
-            maxLines: 2,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPersona() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSectionHeader(
-            title: context.tr('vibe_style'),
-            subtitle:
-                'This shapes how the persona feels on camera, dresses, and presents online.',
-          ),
           _buildTextField(
             'Style Direction',
             _styleController,
@@ -661,9 +543,19 @@ class _CharacterCreationScreenState
             context.tr('personality_tags'),
             _personalityController,
             'e.g. mysterious, disciplined, flirtatious, entrepreneurial',
-            maxLines: 3,
+            maxLines: 2,
           ),
-          const SizedBox(height: 26),
+
+          // ── Advanced Settings toggle ──
+          const SizedBox(height: 24),
+          _buildAdvancedToggle(),
+
+          if (_showAdvanced) ...[
+            const SizedBox(height: 20),
+            _buildAdvancedSection(),
+          ],
+
+          const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -692,6 +584,225 @@ class _CharacterCreationScreenState
                   ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  // ── Advanced Settings Toggle Button ──
+  Widget _buildAdvancedToggle() {
+    return GestureDetector(
+      onTap: () => setState(() => _showAdvanced = !_showAdvanced),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: AppConstants.surface(context),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppConstants.border(context)),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              CupertinoIcons.slider_horizontal_3,
+              color: AppConstants.primaryColor,
+              size: 20,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Advanced Settings',
+                    style: TextStyle(
+                      color: AppConstants.textPrimary(context),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Fine-tune face shape, skin, body details',
+                    style: TextStyle(
+                      color: AppConstants.textSecondary(context),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              _showAdvanced
+                  ? CupertinoIcons.chevron_up
+                  : CupertinoIcons.chevron_down,
+              color: AppConstants.textTertiary(context),
+              size: 16,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Advanced fields section ──
+  Widget _buildAdvancedSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildPickerField(
+          label: context.tr('skin_tone'),
+          value: skinTone,
+          values: _skinTones,
+          onSelected: (value) => setState(() => skinTone = value),
+        ),
+        const SizedBox(height: 16),
+        _buildPickerField(
+          label: 'Skin Undertone',
+          value: skinUndertone,
+          values: _skinUndertones,
+          onSelected: (value) => setState(() => skinUndertone = value),
+        ),
+        const SizedBox(height: 16),
+        _buildPickerField(
+          label: 'Skin Texture',
+          value: skinTexture,
+          values: _skinTextures,
+          onSelected: (value) => setState(() => skinTexture = value),
+        ),
+        const SizedBox(height: 16),
+        _buildPickerField(
+          label: 'Hair Length',
+          value: hairLength,
+          values: _hairLengths,
+          onSelected: (value) => setState(() => hairLength = value),
+        ),
+        const SizedBox(height: 16),
+        _buildPickerField(
+          label: 'Hair Volume',
+          value: hairVolume,
+          values: _hairVolumes,
+          onSelected: (value) => setState(() => hairVolume = value),
+        ),
+        const SizedBox(height: 16),
+        _buildPickerField(
+          label: 'Eye Shape',
+          value: eyeShape,
+          values: _eyeShapes,
+          onSelected: (value) => setState(() => eyeShape = value),
+        ),
+        const SizedBox(height: 16),
+        _buildPickerField(
+          label: 'Face Shape',
+          value: facialShape,
+          values: _facialShapes,
+          onSelected: (value) => setState(() => facialShape = value),
+        ),
+        const SizedBox(height: 16),
+        _buildPickerField(
+          label: 'Eyebrow Style',
+          value: eyebrowStyle,
+          values: _eyebrowStyles,
+          onSelected: (value) => setState(() => eyebrowStyle = value),
+        ),
+        const SizedBox(height: 16),
+        _buildPickerField(
+          label: 'Nose Shape',
+          value: noseShape,
+          values: _noseShapes,
+          onSelected: (value) => setState(() => noseShape = value),
+        ),
+        const SizedBox(height: 16),
+        _buildPickerField(
+          label: 'Lip Shape',
+          value: lipShape,
+          values: _lipShapes,
+          onSelected: (value) => setState(() => lipShape = value),
+        ),
+        const SizedBox(height: 16),
+        _buildPickerField(
+          label: 'Height',
+          value: height,
+          values: _heights,
+          onSelected: (value) => setState(() => height = value),
+        ),
+        const SizedBox(height: 16),
+        _buildPickerField(
+          label: 'Body Frame',
+          value: bodyFrame,
+          values: _bodyFrames,
+          onSelected: (value) => setState(() => bodyFrame = value),
+        ),
+        const SizedBox(height: 16),
+        _buildTextField(
+          'Signature Feature',
+          _signatureFeatureController,
+          'e.g. beauty mark, sharp jawline, bright smile',
+          maxLines: 2,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildUseMyFaceCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppConstants.surface(context),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppConstants.border(context)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppConstants.primaryColor.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              CupertinoIcons.person_crop_circle_badge_checkmark,
+              color: AppConstants.primaryColor,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Use My Face',
+                  style: TextStyle(
+                    color: AppConstants.textPrimary(context),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Skip AI character setup and use your own selfie as the main identity reference.',
+                  style: TextStyle(
+                    color: AppConstants.textSecondary(context),
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          CupertinoButton(
+            padding: EdgeInsets.zero,
+            onPressed: () => context.push('/setup/selfie'),
+            child: Text(
+              'Open',
+              style: TextStyle(
+                color: AppConstants.primaryColor,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],

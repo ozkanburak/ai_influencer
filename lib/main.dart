@@ -11,16 +11,27 @@ import 'core/app/app_settings.dart';
 import 'core/billing/credit_service.dart';
 import 'core/billing/revenuecat_service.dart';
 import 'core/constants/app_constants.dart';
+import 'core/identity/app_identity_service.dart';
 import 'core/localization/app_localizations.dart';
 import 'core/prompts/prompt_catalog.dart';
 import 'core/routing/app_router.dart';
+import 'core/services/supabase_service.dart';
 import 'core/storage/app_preferences.dart';
+import 'core/utils/app_doc_dir.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final sharedPreferences = await SharedPreferences.getInstance();
+  final appUserId = await AppIdentityService(
+    sharedPreferences,
+  ).getOrCreateAppUserId();
+
+  // Supabase'i uygulama başlamadan ÖNCE başlat (artık bekleniyor)
+  await _initializeSupabase(appUserId: appUserId);
+
   final promptCatalog = await PromptCatalogLoader.load();
+  await AppDocDir.init();
 
   runApp(
     ProviderScope(
@@ -32,28 +43,22 @@ Future<void> main() async {
     ),
   );
 
-  unawaited(_initializeSupabase());
   unawaited(_initializeOneSignal());
-  unawaited(RevenueCatService.configure());
+  unawaited(RevenueCatService.configure(appUserId: appUserId));
 }
 
-Future<void> _initializeSupabase() async {
+Future<void> _initializeSupabase({required String appUserId}) async {
   try {
     await Supabase.initialize(
       url: 'https://ifzokfxxwybdeqrtjwbh.supabase.co',
       anonKey: 'sb_publishable_wSmKGQno5erQ5q68mvEaEw_Yh2CM0zL',
     );
 
-    final supabase = Supabase.instance.client;
-    if (supabase.auth.currentSession == null) {
-      try {
-        await supabase.auth.signInAnonymously();
-      } catch (_) {
-        // Ignore initial auth errors if offline.
-      }
-    }
-  } catch (_) {
-    // Leave app responsive even if backend init is unavailable at startup.
+    // Anonim giriş yap ve user profilini oluştur/garantile
+    await SupabaseService.instance.ensureAuthenticated(appUserId: appUserId);
+  } catch (e) {
+    debugPrint('Supabase init failed: $e');
+    // Offline durumda uygulama yine de çalışır, veriler SharedPreferences'a yazılır.
   }
 }
 
@@ -69,11 +74,15 @@ Future<void> _initializeOneSignal() async {
 
     // Register event listeners (optional but useful)
     OneSignal.Notifications.addForegroundWillDisplayListener((event) {
-      debugPrint('OneSignal: Notification will display in foreground: ${event.notification.jsonRepresentation()}');
+      debugPrint(
+        'OneSignal: Notification will display in foreground: ${event.notification.jsonRepresentation()}',
+      );
     });
 
     OneSignal.Notifications.addClickListener((event) {
-      debugPrint('OneSignal: Notification clicked: ${event.notification.jsonRepresentation()}');
+      debugPrint(
+        'OneSignal: Notification clicked: ${event.notification.jsonRepresentation()}',
+      );
     });
   } catch (e) {
     debugPrint('OneSignal: Initialization failed: $e');
