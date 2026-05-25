@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../domain/entities/character.dart';
 import '../../domain/entities/generated_image.dart';
+import '../../domain/entities/generated_video.dart';
 import '../../domain/entities/user.dart' as app;
 
 /// Supabase veritabanı ve auth işlemlerini yöneten merkezi servis.
@@ -311,6 +312,77 @@ class SupabaseService {
   }
 
   // ─────────────────────────────────────────────
+  // GENERATED VIDEOS
+  // ─────────────────────────────────────────────
+
+  /// Yeni video kaydı oluştur.
+  Future<bool> insertGeneratedVideo(GeneratedVideo video) async {
+    if (!isReady) return false;
+    try {
+      final json = video.toJson();
+      json['user_id'] = currentUserId;
+      // Freezed'in ürettiği JSON'da DateTime ISO string olarak gelir.
+      await _client.from('generated_videos').upsert(json, onConflict: 'id');
+      return true;
+    } catch (e) {
+      debugPrint('SupabaseService.insertGeneratedVideo: $e');
+      return false;
+    }
+  }
+
+  /// Bir karaktere ait tüm videoları getir.
+  Future<List<GeneratedVideo>> fetchVideosForCharacter(
+    String characterId,
+  ) async {
+    if (!isReady) return [];
+    try {
+      final data = await _client
+          .from('generated_videos')
+          .select()
+          .eq('character_id', characterId)
+          .eq('user_id', currentUserId!)
+          .order('created_at', ascending: true);
+      return data.map((json) => GeneratedVideo.fromJson(json)).toList();
+    } catch (e) {
+      debugPrint('SupabaseService.fetchVideosForCharacter: $e');
+      return [];
+    }
+  }
+
+  /// Kullanıcının tüm videolarını karakter bazlı grupla.
+  Future<Map<String, List<GeneratedVideo>>> fetchAllVideosByCharacter() async {
+    if (!isReady) return {};
+    try {
+      final data = await _client
+          .from('generated_videos')
+          .select()
+          .eq('user_id', currentUserId!)
+          .order('created_at', ascending: true);
+      final videos = data.map((json) => GeneratedVideo.fromJson(json)).toList();
+      final grouped = <String, List<GeneratedVideo>>{};
+      for (final v in videos) {
+        grouped.putIfAbsent(v.characterId, () => []).add(v);
+      }
+      return grouped;
+    } catch (e) {
+      debugPrint('SupabaseService.fetchAllVideosByCharacter: $e');
+      return {};
+    }
+  }
+
+  /// Video kaydını sil.
+  Future<bool> deleteGeneratedVideo(String videoId) async {
+    if (!isReady) return false;
+    try {
+      await _client.from('generated_videos').delete().eq('id', videoId);
+      return true;
+    } catch (e) {
+      debugPrint('SupabaseService.deleteGeneratedVideo: $e');
+      return false;
+    }
+  }
+
+  // ─────────────────────────────────────────────
   // PROMPT TEMPLATES
   // ─────────────────────────────────────────────
 
@@ -335,7 +407,7 @@ class SupabaseService {
   // ─────────────────────────────────────────────
 
   /// Uygulama açılışında Supabase'den tüm veriyi çek.
-  /// Dönen map: { 'characters': [...], 'characterImages': {...} }
+  /// Dönen map: { 'characters': [...], 'characterImages': {...}, 'characterVideos': {...} }
   /// Session mismatch varsa null döner — lokal veri korunur.
   Future<Map<String, dynamic>?> fetchFullState() async {
     if (!isReady) return null;
@@ -353,7 +425,12 @@ class SupabaseService {
     try {
       final characters = await fetchCharacters();
       final imagesByCharacter = await fetchAllImagesByCharacter();
-      return {'characters': characters, 'characterImages': imagesByCharacter};
+      final videosByCharacter = await fetchAllVideosByCharacter();
+      return {
+        'characters': characters,
+        'characterImages': imagesByCharacter,
+        'characterVideos': videosByCharacter,
+      };
     } catch (e) {
       debugPrint('SupabaseService.fetchFullState: $e');
       return null;
@@ -361,10 +438,11 @@ class SupabaseService {
   }
 
   /// Lokal yedekten gelen tüm state'i mevcut Supabase kullanıcısına yazar.
-  /// Önce karakterler, sonra görseller yazılır; böylece FK hatası oluşmaz.
+  /// Önce karakterler, sonra görseller, sonra videolar yazılır; böylece FK hatası oluşmaz.
   Future<bool> syncFullState({
     required List<Character> characters,
     required Map<String, List<GeneratedImage>> characterImages,
+    Map<String, List<GeneratedVideo>> characterVideos = const {},
   }) async {
     if (!isReady) return false;
 
@@ -377,6 +455,13 @@ class SupabaseService {
       for (final images in characterImages.values) {
         for (final image in images) {
           final ok = await insertGeneratedImage(image);
+          if (!ok) return false;
+        }
+      }
+
+      for (final videos in characterVideos.values) {
+        for (final video in videos) {
+          final ok = await insertGeneratedVideo(video);
           if (!ok) return false;
         }
       }

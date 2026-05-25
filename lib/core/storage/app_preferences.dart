@@ -17,6 +17,9 @@ class AppPreferences {
 
   AppPreferences(this._prefs);
 
+  /// VideoController gibi harici state yöneticileri için doğrudan erişim.
+  SharedPreferences get prefs => _prefs;
+
   bool get onboardingSeen => _prefs.getBool(_onboardingSeenKey) ?? false;
 
   Future<void> setOnboardingSeen(bool value) {

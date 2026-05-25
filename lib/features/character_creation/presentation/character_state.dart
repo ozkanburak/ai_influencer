@@ -8,6 +8,8 @@ import '../../../core/storage/app_preferences.dart';
 import '../../../core/utils/app_doc_dir.dart';
 import '../../../domain/entities/character.dart';
 import '../../../domain/entities/generated_image.dart';
+import '../../../domain/entities/generated_video.dart';
+import '../../video/presentation/video_state.dart';
 
 part 'character_state.freezed.dart';
 part 'character_state.g.dart';
@@ -123,6 +125,8 @@ class CharacterController extends _$CharacterController {
       final characters = fullState['characters'] as List<Character>;
       final characterImages =
           fullState['characterImages'] as Map<String, List<GeneratedImage>>;
+      final characterVideos =
+          fullState['characterVideos'] as Map<String, List<GeneratedVideo>>? ?? {};
 
       if (characters.isEmpty) {
         // Supabase'de veri yok — mevcut lokal veriyi koru, EZME.
@@ -144,6 +148,11 @@ class CharacterController extends _$CharacterController {
       state = sanitizedState;
       await _persistStateLocal(); // SharedPreferences'a da yaz (offline yedek)
 
+      // Videoları da senkronize et
+      if (characterVideos.isNotEmpty) {
+        _syncVideosFromSupabase(characterVideos);
+      }
+
       if (_hasLocalOnlyData(localState, remoteState)) {
         await _pushLocalStateToSupabase(sanitizedState);
       }
@@ -158,14 +167,42 @@ class CharacterController extends _$CharacterController {
     if (localState.characters.isEmpty) return;
 
     final sanitizedState = _sanitizeLoadedState(localState);
+
+    // Lokal videoları da Supabase'e gönder
+    final localVideos = ref.read(videoControllerProvider);
+
     final synced = await _supabase.syncFullState(
       characters: sanitizedState.characters,
       characterImages: sanitizedState.characterImages,
+      characterVideos: localVideos,
     );
 
     if (synced) {
       state = sanitizedState;
       await _persistStateLocal();
+    }
+  }
+
+  /// Supabase'den gelen videoları VideoController'a aktar.
+  void _syncVideosFromSupabase(Map<String, List<GeneratedVideo>> remoteVideos) {
+    try {
+      final videoController = ref.read(videoControllerProvider.notifier);
+      final localVideos = ref.read(videoControllerProvider);
+
+      for (final entry in remoteVideos.entries) {
+        final characterId = entry.key;
+        final remoteList = entry.value;
+        final localList = localVideos[characterId] ?? [];
+        final localIds = localList.map((v) => v.id).toSet();
+
+        for (final video in remoteList) {
+          if (!localIds.contains(video.id)) {
+            videoController.addVideo(video);
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('CharacterController._syncVideosFromSupabase: $e');
     }
   }
 

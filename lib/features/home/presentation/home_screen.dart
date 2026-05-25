@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/repository_providers.dart';
 import '../../../core/billing/credit_service.dart';
+import '../../../core/billing/image_credit_calculator.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/prompts/prompt_catalog.dart';
@@ -39,6 +40,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _showAdvanced = false;
   String? _selectedPresetId;
   String? _selectedContentAngleId;
+  ImageGenerationQuality _selectedImageQuality = ImageGenerationQuality.low;
+
+  int get _imageCreditCost =>
+      ImageCreditCalculator.calculate(_selectedImageQuality);
 
   @override
   void dispose() {
@@ -270,8 +275,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return;
     }
 
+    final creditCost = _imageCreditCost;
     final creditService = ref.read(creditServiceProvider.notifier);
-    if (!creditService.hasEnoughCredits(15)) {
+    if (!creditService.hasEnoughCredits(creditCost)) {
       if (mounted) context.push('/paywall');
       return;
     }
@@ -308,6 +314,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (activeCharacter.referenceImageUrl != null)
         'reference_image_url': activeCharacter.referenceImageUrl,
       if (isUserFace) 'source_mode': 'user_face',
+      'generation_quality': _selectedImageQuality.apiValue,
       'meta': Map<String, dynamic>.from(catalog.generation.metaDefaults),
     };
 
@@ -323,6 +330,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           characterId: activeCharacter.id,
           sceneJson: sceneJson,
           characterLock: characterLock,
+          quality: _selectedImageQuality.apiValue,
         );
 
     if (!mounted) return;
@@ -343,7 +351,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               .addImageToActiveCharacter(image);
         }
 
-        if (!creditService.consumeCredits(15)) {
+        if (!creditService.consumeCredits(creditCost)) {
           if (mounted) context.push('/paywall');
           return;
         }
@@ -355,6 +363,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             extra: {
               'imageUrl': preview.imageUrl,
               'heroTag': 'generated_${DateTime.now().millisecondsSinceEpoch}',
+              'characterId': activeCharacter.id,
             },
           );
         }
@@ -403,6 +412,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       _buildPromptComposer(
                         hasActiveCharacter: activeCharacter != null,
                         catalog: catalog,
+                        availableCredits: credits,
                       ),
                       const SizedBox(height: 24),
                       Text(
@@ -646,9 +656,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _buildPromptComposer({
     required bool hasActiveCharacter,
     required PromptCatalog catalog,
+    required int availableCredits,
   }) {
     final activePreset = _activePreset(catalog);
     final activeContentAngle = _activeContentAngle(catalog);
+    final creditCost = _imageCreditCost;
+    final hasEnoughCredits = availableCredits >= creditCost;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -704,6 +717,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
           const SizedBox(height: 12),
           _buildPromptField(catalog),
+          const SizedBox(height: 12),
+          _buildImageQualitySelector(),
           const SizedBox(height: 10),
           CupertinoButton(
             padding: EdgeInsets.zero,
@@ -777,7 +792,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: CupertinoButton.filled(
               onPressed: _isGenerating || !hasActiveCharacter
                   ? null
-                  : () => _generateFromPrompt(catalog),
+                  : hasEnoughCredits
+                  ? () => _generateFromPrompt(catalog)
+                  : () => context.push('/paywall'),
               child: _isGenerating
                   ? const CupertinoActivityIndicator()
                   : Row(
@@ -789,15 +806,114 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           size: 16,
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          '${context.tr('generate_post')} (15)',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        Flexible(
+                          child: Text(
+                            hasEnoughCredits
+                                ? '${context.tr('generate_post')} ($creditCost ${context.tr('credits_unit')})'
+                                : context.tr('not_enough_credits'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
                         ),
                       ],
                     ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildImageQualitySelector() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(
+              CupertinoIcons.sparkles,
+              size: 15,
+              color: AppConstants.primaryColor,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              context.tr('image_quality'),
+              style: TextStyle(
+                color: AppConstants.textPrimary(context),
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (final quality in ImageGenerationQuality.values) ...[
+              Expanded(child: _buildImageQualityOption(quality)),
+              if (quality != ImageGenerationQuality.values.last)
+                const SizedBox(width: 8),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildImageQualityOption(ImageGenerationQuality quality) {
+    final isSelected = quality == _selectedImageQuality;
+    return GestureDetector(
+      onTap: () => setState(() => _selectedImageQuality = quality),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        constraints: const BoxConstraints(minHeight: 62),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppConstants.primaryColor.withValues(alpha: 0.15)
+              : AppConstants.elevatedSurface(context),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected
+                ? AppConstants.primaryColor
+                : AppConstants.border(context),
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                context.tr(quality.labelKey),
+                maxLines: 1,
+                style: TextStyle(
+                  color: isSelected
+                      ? AppConstants.primaryColor
+                      : AppConstants.textPrimary(context),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${quality.creditCost} ${context.tr('credits_unit')}',
+                maxLines: 1,
+                style: TextStyle(
+                  color: isSelected
+                      ? AppConstants.primaryColor.withValues(alpha: 0.75)
+                      : AppConstants.textTertiary(context),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1076,7 +1192,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           onTap: () {
             context.push(
               '/gallery/detail',
-              extra: {'imageUrl': imageUrl, 'heroTag': heroTag},
+              extra: {
+                'imageUrl': imageUrl,
+                'heroTag': heroTag,
+                'characterId': ref
+                    .read(characterControllerProvider)
+                    .activeCharacterId,
+              },
             );
           },
           child: Hero(

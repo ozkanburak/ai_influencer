@@ -79,4 +79,39 @@ class ImageExportService {
       );
     }
   }
+
+  /// Video dosyasını galeriye kaydet.
+  Future<bool> saveVideoToGallery(String path) async {
+    var status = await Permission.photos.status;
+    if (status.isDenied) {
+      status = await Permission.photos.request();
+    }
+    if (!status.isGranted && !status.isLimited) return false;
+
+    try {
+      String filePath = path;
+
+      // Remote URL ise önce indir
+      if (path.startsWith('http')) {
+        final response = await Dio().get<List<int>>(
+          path,
+          options: Options(responseType: ResponseType.bytes),
+        );
+        final bytes = response.data;
+        if (bytes == null || bytes.isEmpty) return false;
+
+        final tempDir = Directory.systemTemp;
+        final tempFile = File(
+          '${tempDir.path}/instagen_video_${DateTime.now().millisecondsSinceEpoch}.mp4',
+        );
+        await tempFile.writeAsBytes(bytes);
+        filePath = tempFile.path;
+      }
+
+      final result = await ImageGallerySaver.saveFile(filePath);
+      return result['isSuccess'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
 }

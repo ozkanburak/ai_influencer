@@ -12,6 +12,8 @@ import 'package:ai_influencer/features/paywall/presentation/paywall_screen.dart'
 import 'package:ai_influencer/features/character_profile/presentation/character_profile_screen.dart';
 import 'package:ai_influencer/features/image_generation/presentation/image_detail_screen.dart';
 import 'package:ai_influencer/features/settings/presentation/settings_screen.dart';
+import 'package:ai_influencer/features/video/presentation/video_player_screen.dart';
+import 'package:ai_influencer/domain/entities/generated_video.dart';
 
 final goRouter = GoRouter(
   initialLocation: '/splash',
@@ -72,12 +74,20 @@ final goRouter = GoRouter(
                   builder: (context, state) {
                     final extras = state.extra as Map<String, dynamic>? ?? {};
                     return ImageDetailScreen(
-                      imageUrls: (extras['imageUrls'] as List<dynamic>?)?.cast<String>() ?? 
+                      imageUrls: (extras['imageUrls'] as List<dynamic>?)?.cast<String>() ??
                                  (extras['imageUrl'] != null ? [extras['imageUrl'] as String] : []),
                       initialIndex: extras['initialIndex'] as int? ?? 0,
                       heroTagPrefix: extras['heroTagPrefix'] as String?,
                       heroTag: extras['heroTag'] as String?,
+                      characterId: extras['characterId'] as String?,
                     );
+                  },
+                ),
+                GoRoute(
+                  path: 'video',
+                  builder: (context, state) {
+                    final video = state.extra as GeneratedVideo;
+                    return VideoPlayerScreen(video: video);
                   },
                 ),
               ],

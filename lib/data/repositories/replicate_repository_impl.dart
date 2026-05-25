@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:ai_influencer/core/api/api_client.dart';
 import 'package:ai_influencer/core/errors/failures.dart';
@@ -8,9 +7,11 @@ import 'package:ai_influencer/core/prompts/prompt_catalog.dart';
 import 'package:ai_influencer/core/services/supabase_service.dart';
 import 'package:ai_influencer/domain/entities/character.dart';
 import 'package:ai_influencer/domain/entities/generated_image.dart';
+import 'package:ai_influencer/domain/entities/generated_video.dart';
 import 'package:ai_influencer/domain/repositories/replicate_repository.dart';
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -52,6 +53,7 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
     required String characterId,
     required Map<String, dynamic> sceneJson,
     required Map<String, dynamic> characterLock,
+    String quality = 'low',
     int? seed,
   }) async {
     try {
@@ -72,7 +74,7 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
             "input": {
               "prompt": prompt,
               "aspect_ratio": _resolveAspectRatio(sceneJson),
-              "quality": "low",
+              "quality": _resolveQuality(quality),
               "output_format": "jpeg",
               "number_of_images": 1,
               if (imageInput.isNotEmpty) "input_images": imageInput,
@@ -168,6 +170,12 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
     }
 
     return [prepared];
+  }
+
+  String _resolveQuality(String quality) {
+    final normalized = quality.trim().toLowerCase();
+    const allowed = {'low', 'medium', 'high'};
+    return allowed.contains(normalized) ? normalized : 'low';
   }
 
   Future<String?> _prepareImageInput(String path) async {
@@ -504,6 +512,171 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
     }
 
     return 'The subject is $numericAge years old and should look age-accurate.';
+  }
+
+  // ─────────────────────────────────────────────
+  // VIDEO GENERATION — Vidu Q3 Turbo (image-to-video)
+  // ─────────────────────────────────────────────
+
+  /// Vidu Q3 Turbo modeli
+  static const String _videoModel = 'vidu/q3-turbo';
+
+  @override
+  Future<Either<Failure, GeneratedVideo>> generateVideo({
+    required String characterId,
+    required String sourceImageUrl,
+    required String prompt,
+    required int duration,
+    required int resolution,
+    required bool audio,
+  }) async {
+    try {
+      // Kaynak resmi hazırla (lokal dosya ise base64'e çevir veya URL kullan)
+      final imageInput = await _prepareImageInput(sourceImageUrl);
+      if (imageInput == null || imageInput.isEmpty) {
+        return const Left(
+          ServerFailure(
+            'Source image could not be loaded for video generation.',
+          ),
+        );
+      }
+
+      // Çözünürlük string formatı: "540p", "720p", "1080p"
+      final resolutionStr = '${resolution}p';
+
+      final response = await apiClient.dio.post(
+        'models/$_videoModel/predictions',
+        data: {
+          "input": {
+            "prompt": prompt,
+            "start_image": imageInput,
+            "duration": duration,
+            "resolution": resolutionStr,
+            "audio": audio,
+          },
+        },
+      );
+
+      final predictionId = response.data['id']?.toString() ?? '';
+      String status = response.data['status']?.toString() ?? 'starting';
+
+      // Vidu video üretimi daha uzun sürer — max 5 dakika bekle
+      int retryCount = 0;
+      const int maxRetries = 100; // ~500s max (5s poll)
+
+      while (status != 'succeeded' &&
+          status != 'failed' &&
+          status != 'canceled' &&
+          retryCount < maxRetries) {
+        await Future.delayed(const Duration(seconds: 5));
+        final pollResponse = await apiClient.dio.get(
+          'predictions/$predictionId',
+        );
+        status = pollResponse.data['status']?.toString() ?? 'unknown';
+
+        if (status == 'succeeded') {
+          final output = pollResponse.data['output'];
+          final videoUrl = output is List
+              ? output.first?.toString()
+              : output?.toString();
+
+          if (videoUrl == null || videoUrl.isEmpty) {
+            return const Left(
+              ServerFailure(
+                'Video generation succeeded but no output URL was returned.',
+              ),
+            );
+          }
+
+          // Video URL'yi Supabase Storage'a persist et
+          final persistedUrl = await _persistVideoLocally(
+            videoUrl,
+            predictionId,
+          );
+
+          final video = GeneratedVideo(
+            id: predictionId,
+            characterId: characterId,
+            userId: _currentUserId,
+            sourceImageUrl: sourceImageUrl,
+            prompt: prompt,
+            duration: duration,
+            resolution: resolution,
+            audio: audio,
+            videoUrl: persistedUrl,
+            status: 'succeeded',
+            createdAt: DateTime.now(),
+          );
+
+          return Right(video);
+        }
+
+        if (status == 'failed' || status == 'canceled') {
+          final error =
+              pollResponse.data['error']?.toString() ?? 'Unknown error';
+          return Left(ServerFailure('Video generation failed: $error'));
+        }
+
+        retryCount++;
+      }
+
+      return const Left(
+        ServerFailure('Video generation timed out. Please try again.'),
+      );
+    } on DioException catch (e) {
+      return Left(ServerFailure(_mapNetworkError(e)));
+    } catch (e) {
+      debugPrint('generateVideo error: $e');
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  /// Video dosyasını Supabase Storage'a yükle, başarısızsa remote URL'yi döndür.
+  Future<String> _persistVideoLocally(
+    String remoteVideoUrl,
+    String fileId,
+  ) async {
+    try {
+      final response = await Dio().get<List<int>>(
+        remoteVideoUrl,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final bytes = response.data;
+      if (bytes == null || bytes.isEmpty) return remoteVideoUrl;
+
+      final fileName = '$fileId.mp4';
+
+      try {
+        final supabase = Supabase.instance.client;
+        // 'videos' bucket'ına yükle
+        await supabase.storage
+            .from('videos')
+            .uploadBinary(
+              fileName,
+              Uint8List.fromList(bytes),
+              fileOptions: const FileOptions(
+                contentType: 'video/mp4',
+                upsert: true,
+              ),
+            );
+        return supabase.storage.from('videos').getPublicUrl(fileName);
+      } catch (e) {
+        debugPrint('Video Supabase upload failed, saving locally: $e');
+        // Supabase başarısız → lokal kaydet
+        final appDirectory = await getApplicationDocumentsDirectory();
+        final videosDirectory = Directory(
+          '${appDirectory.path}/generated_videos',
+        );
+        if (!await videosDirectory.exists()) {
+          await videosDirectory.create(recursive: true);
+        }
+        final file = File('${videosDirectory.path}/$fileName');
+        await file.writeAsBytes(bytes, flush: true);
+        return file.path;
+      }
+    } catch (_) {
+      return remoteVideoUrl;
+    }
   }
 
   List<String> _realismBoostersForMode(bool isLooseIdentity) {
