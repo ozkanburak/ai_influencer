@@ -104,6 +104,9 @@ class AppLocalizations {
 
   static const _localizedValues = {
     'en': {
+      'detail_scene': 'Scene',
+      'detail_regenerate': 'Regenerate',
+      'detail_regen_unavailable': 'This image has no saved scene, so it can’t be regenerated.',
       'detail_save': 'Save',
       'detail_share': 'Share',
       'detail_animate': 'Turn into video',
@@ -344,6 +347,9 @@ class AppLocalizations {
           'I would like to report the following content for moderation:\n\nURL: {url}\n\nReason: ',
     },
     'tr': {
+      'detail_scene': 'Sahne',
+      'detail_regenerate': 'Tekrar üret',
+      'detail_regen_unavailable': 'Bu görselin sahne bilgisi kayıtlı değil, tekrar üretilemiyor.',
       'detail_save': 'Kaydet',
       'detail_share': 'Paylaş',
       'detail_animate': 'Videoya Dönüştür',
@@ -585,6 +591,9 @@ class AppLocalizations {
           'Aşağıdaki içeriği inceleme için bildirmek istiyorum:\n\nURL: {url}\n\nNeden: ',
     },
     'de': {
+      'detail_scene': 'Szene',
+      'detail_regenerate': 'Neu erzeugen',
+      'detail_regen_unavailable': 'Für dieses Bild ist keine Szene gespeichert.',
       'detail_save': 'Speichern',
       'detail_share': 'Teilen',
       'detail_animate': 'Als Video',
@@ -815,6 +824,9 @@ class AppLocalizations {
           'Ich möchte den folgenden Inhalt zur Moderation melden:\n\nURL: {url}\n\nGrund: ',
     },
     'ru': {
+      'detail_scene': 'Сцена',
+      'detail_regenerate': 'Ещё раз',
+      'detail_regen_unavailable': 'Для этого фото сцена не сохранена.',
       'detail_save': 'Сохранить',
       'detail_share': 'Поделиться',
       'detail_animate': 'Оживить в видео',
@@ -1040,6 +1052,9 @@ class AppLocalizations {
           'Я хотел бы сообщить о следующем контенте для модерации:\n\nURL: {url}\n\nПричина: ',
     },
     'fr': {
+      'detail_scene': 'Scène',
+      'detail_regenerate': 'Régénérer',
+      'detail_regen_unavailable': 'Aucune scène enregistrée pour cette image.',
       'detail_save': 'Enregistrer',
       'detail_share': 'Partager',
       'detail_animate': 'En vidéo',
@@ -1272,6 +1287,9 @@ class AppLocalizations {
           'Je souhaite signaler le contenu suivant pour modération :\n\nURL : {url}\n\nMotif : ',
     },
     'it': {
+      'detail_scene': 'Scena',
+      'detail_regenerate': 'Rigenera',
+      'detail_regen_unavailable': 'Nessuna scena salvata per questa immagine.',
       'detail_save': 'Salva',
       'detail_share': 'Condividi',
       'detail_animate': 'Trasforma in video',
@@ -1498,6 +1516,9 @@ class AppLocalizations {
           'Desidero segnalare il seguente contenuto per la moderazione:\n\nURL: {url}\n\nMotivo: ',
     },
     'pt': {
+      'detail_scene': 'Cena',
+      'detail_regenerate': 'Gerar de novo',
+      'detail_regen_unavailable': 'Nenhuma cena salva para esta imagem.',
       'detail_save': 'Salvar',
       'detail_share': 'Compartilhar',
       'detail_animate': 'Transformar em vídeo',
