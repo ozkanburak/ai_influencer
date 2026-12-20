@@ -303,17 +303,6 @@ class _PromptLibrarySheetState extends State<PromptLibrarySheet> {
                 height: 1.35,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              template.subject,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppConstants.textTertiary(context),
-                fontSize: 12,
-                fontStyle: FontStyle.italic,
-              ),
-            ),
           ],
         ),
       ),

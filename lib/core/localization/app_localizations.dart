@@ -104,6 +104,7 @@ class AppLocalizations {
 
   static const _localizedValues = {
     'en': {
+      'home_prompt_optional': 'Optional: add your own detail (e.g. red coat, laughing)',
       'pw_title': 'Grow your AI influencer',
       'pw_subtitle': 'Photos and videos with one subscription. Credits renew every period.',
       'pw_benefit_credits': 'Fresh credits every period',
@@ -340,6 +341,7 @@ class AppLocalizations {
           'I would like to report the following content for moderation:\n\nURL: {url}\n\nReason: ',
     },
     'tr': {
+      'home_prompt_optional': 'İsteğe bağlı: kendi detayını ekle (ör. kırmızı mont, gülerken)',
       'pw_title': 'AI influencer’ını büyüt',
       'pw_subtitle': 'Fotoğraf ve video tek abonelikte. Krediler her dönem yenilenir.',
       'pw_benefit_credits': 'Her dönem yenilenen kredi',
@@ -577,6 +579,7 @@ class AppLocalizations {
           'Aşağıdaki içeriği inceleme için bildirmek istiyorum:\n\nURL: {url}\n\nNeden: ',
     },
     'de': {
+      'home_prompt_optional': 'Optional: eigenes Detail hinzufügen (z. B. roter Mantel, lachend)',
       'pw_title': 'Lass deinen AI-Influencer wachsen',
       'pw_subtitle': 'Fotos und Videos in einem Abo. Credits erneuern sich jede Periode.',
       'pw_benefit_credits': 'Neue Credits jede Periode',
@@ -803,6 +806,7 @@ class AppLocalizations {
           'Ich möchte den folgenden Inhalt zur Moderation melden:\n\nURL: {url}\n\nGrund: ',
     },
     'ru': {
+      'home_prompt_optional': 'Необязательно: добавь деталь (напр. красное пальто, смеётся)',
       'pw_title': 'Развивай своего AI-инфлюенсера',
       'pw_subtitle': 'Фото и видео в одной подписке. Кредиты обновляются каждый период.',
       'pw_benefit_credits': 'Новые кредиты каждый период',
@@ -1024,6 +1028,7 @@ class AppLocalizations {
           'Я хотел бы сообщить о следующем контенте для модерации:\n\nURL: {url}\n\nПричина: ',
     },
     'fr': {
+      'home_prompt_optional': 'Optionnel : ajoute un détail (ex. manteau rouge, en riant)',
       'pw_title': 'Fais grandir ton influenceur IA',
       'pw_subtitle': 'Photos et vidéos dans un seul abonnement. Crédits renouvelés à chaque période.',
       'pw_benefit_credits': 'Nouveaux crédits à chaque période',
@@ -1252,6 +1257,7 @@ class AppLocalizations {
           'Je souhaite signaler le contenu suivant pour modération :\n\nURL : {url}\n\nMotif : ',
     },
     'it': {
+      'home_prompt_optional': 'Facoltativo: aggiungi un dettaglio (es. cappotto rosso, mentre ride)',
       'pw_title': 'Fai crescere il tuo influencer IA',
       'pw_subtitle': 'Foto e video in un solo abbonamento. Crediti rinnovati a ogni periodo.',
       'pw_benefit_credits': 'Nuovi crediti a ogni periodo',
@@ -1474,6 +1480,7 @@ class AppLocalizations {
           'Desidero segnalare il seguente contenuto per la moderazione:\n\nURL: {url}\n\nMotivo: ',
     },
     'pt': {
+      'home_prompt_optional': 'Opcional: adicione um detalhe (ex. casaco vermelho, rindo)',
       'pw_title': 'Faça seu influenciador IA crescer',
       'pw_subtitle': 'Fotos e vídeos em uma assinatura. Créditos renovados a cada período.',
       'pw_benefit_credits': 'Novos créditos a cada período',

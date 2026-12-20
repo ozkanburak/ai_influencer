@@ -96,12 +96,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     'outfit': _outfitFocusNode,
   };
 
+  /// Sahne alanı değeri: kullanıcının yazdığı → seçili şablon → hızlı fikir →
+  /// katalog varsayılanı. Şablon metinleri (İngilizce, modele yönelik) artık
+  /// alanlara yazılmıyor; sadece üretimde kullanılıyor.
   String _valueOrCatalogDefault(PromptCatalog catalog, String fieldId) {
-    final controller = _sceneControllers[fieldId];
-    final fallback = catalog.fieldById(fieldId).defaultValue;
-    final value = controller?.text.trim() ?? '';
-    return value.isEmpty ? fallback : value;
+    final typed = _sceneControllers[fieldId]?.text.trim() ?? '';
+    if (typed.isNotEmpty) return typed;
+    final fromPreset = _activePreset(catalog)?.scene[fieldId]?.trim() ?? '';
+    if (fromPreset.isNotEmpty) return fromPreset;
+    final fromAngle = _activeContentAngle(catalog)?.scene[fieldId]?.trim() ?? '';
+    if (fromAngle.isNotEmpty) return fromAngle;
+    return catalog.fieldById(fieldId).defaultValue;
   }
+
+  /// Modele gidecek ana cümle: şablon/fikir konusu + kullanıcının notu.
+  String _composeSubject(PromptCatalog catalog) {
+    final typed = _promptController.text.trim();
+    final base =
+        _activePreset(catalog)?.subject.trim() ??
+        _activeContentAngle(catalog)?.subject.trim() ??
+        '';
+    if (base.isEmpty) return typed;
+    if (typed.isEmpty) return base;
+    return '$base. $typed';
+  }
+
 
   PromptSceneTemplate? _activePreset(PromptCatalog catalog) {
     return catalog.promptTemplateById(_selectedPresetId);
@@ -122,28 +141,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _applyPromptTemplate(PromptSceneTemplate template) {
     setState(() {
       _selectedPresetId = template.id;
-      _promptController.text = template.subject;
-      for (final entry in template.scene.entries) {
-        final controller = _sceneControllers[entry.key];
-        if (controller != null) {
-          controller.text = entry.value;
-        }
-      }
+      _selectedContentAngleId = null;
     });
   }
 
   void _applyContentAngle(PromptContentTemplate template) {
     setState(() {
-      _selectedContentAngleId = template.id;
-      if (_promptController.text.trim().isEmpty || _selectedPresetId == null) {
-        _promptController.text = template.subject;
-      }
-      for (final entry in template.scene.entries) {
-        final controller = _sceneControllers[entry.key];
-        if (controller != null && controller.text.trim().isEmpty) {
-          controller.text = entry.value;
-        }
-      }
+      final deselect = _selectedContentAngleId == template.id;
+      _selectedContentAngleId = deselect ? null : template.id;
+      if (!deselect) _selectedPresetId = null;
     });
   }
 
@@ -267,7 +273,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return;
     }
 
-    final prompt = _promptController.text.trim();
+    final prompt = _composeSubject(catalog);
     if (prompt.isEmpty) {
       await _showMessage(context.tr('write_prompt_first'));
       return;
@@ -762,7 +768,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   fontSize: 16,
                   height: 1.35,
                 ),
-                placeholder: context.tr('home_prompt_placeholder'),
+                placeholder:
+                    (_selectedPresetId != null ||
+                        _selectedContentAngleId != null)
+                    ? context.tr('home_prompt_optional')
+                    : context.tr('home_prompt_placeholder'),
                 placeholderStyle: TextStyle(
                   color: AppConstants.textTertiary(context),
                   fontSize: 16,
