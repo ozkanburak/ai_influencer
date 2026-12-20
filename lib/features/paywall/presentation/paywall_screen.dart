@@ -311,7 +311,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               top: 0,
               left: 0,
               right: 0,
-              height: size.height * 0.36,
+              height: size.height * 0.30,
               child: ShaderMask(
                 shaderCallback: (rect) => const LinearGradient(
                   begin: Alignment.topCenter,
@@ -333,7 +333,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                   child: SingleChildScrollView(
                     padding: EdgeInsets.fromLTRB(
                       20,
-                      size.height * 0.36 - 96,
+                      size.height * 0.30 - 92,
                       20,
                       16,
                     ),
@@ -346,7 +346,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                           context.tr('pw_title'),
                           style: const TextStyle(
                             color: CupertinoColors.white,
-                            fontSize: 30,
+                            fontSize: 28,
                             height: 1.12,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.8,
@@ -363,9 +363,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                             height: 1.35,
                           ),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 14),
                         _benefits(),
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 14),
                         _tabs(),
                         const SizedBox(height: 14),
                         if (_billingError != null)
@@ -530,36 +530,53 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       (CupertinoIcons.sparkles, context.tr('pw_benefit_quality')),
       (CupertinoIcons.square_grid_2x2_fill, context.tr('pw_benefit_library')),
     ];
+    Widget cell((IconData, String) item) {
+      final (icon, text) = item;
+      return Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppConstants.immersiveSurface,
+          borderRadius: BorderRadius.circular(AppConstants.radiusS),
+          border: Border.all(color: AppConstants.immersiveBorder),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: const Color(0xFFC9B8FF)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                text,
+                maxLines: 2,
+                style: const TextStyle(
+                  color: CupertinoColors.white,
+                  fontSize: 12.5,
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Column(
       children: [
-        for (final (icon, text) in items)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: AppConstants.primaryColor.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Icon(icon, size: 16, color: const Color(0xFFC9B8FF)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    text,
-                    style: const TextStyle(
-                      color: CupertinoColors.white,
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+        Row(
+          children: [
+            Expanded(child: cell(items[0])),
+            const SizedBox(width: 8),
+            Expanded(child: cell(items[1])),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(child: cell(items[2])),
+            const SizedBox(width: 8),
+            Expanded(child: cell(items[3])),
+          ],
+        ),
       ],
     );
   }
@@ -612,13 +629,13 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   Widget _bottomBar() {
     final linkStyle = TextStyle(
       color: CupertinoColors.white.withValues(alpha: 0.5),
-      fontSize: 12,
+      fontSize: 11,
       fontWeight: FontWeight.w500,
     );
     Widget link(String label, VoidCallback? onTap) => GestureDetector(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Text(label, style: linkStyle),
       ),
     );
