@@ -1,3 +1,4 @@
+import '../../../core/widgets/gradient_button.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -63,7 +64,9 @@ class _CharacterProfileScreenState
     final videos = activeCharacter == null
         ? const <GeneratedVideo>[]
         : (videoState[activeCharacter.id] ?? const <GeneratedVideo>[])
-            .where((v) => v.status == 'succeeded' && v.videoUrl != null)
+            .where((v) => v.status != 'pending')
+            .toList()
+            .reversed
             .toList();
 
     if (activeCharacter == null) {
@@ -84,7 +87,7 @@ class _CharacterProfileScreenState
                 style: TextStyle(color: AppConstants.textPrimary(context)),
               ),
               const SizedBox(height: 16),
-              CupertinoButton.filled(
+              GradientFilledButton(
                 onPressed: () => context.go('/setup'),
                 child: Text(context.tr('create_new_influencer')),
               ),
@@ -568,6 +571,10 @@ class _CharacterProfileScreenState
   }
 
   Widget _buildVideoCard(GeneratedVideo video) {
+    if (video.status == 'processing') return _buildProcessingVideoCard(video);
+    if (video.status == 'failed' || video.videoUrl == null) {
+      return _buildFailedVideoCard(video);
+    }
     return GestureDetector(
       onTap: () => context.push('/gallery/video', extra: video),
       child: ClipRRect(
@@ -674,5 +681,117 @@ class _CharacterProfileScreenState
         ),
       ),
     );
+  }
+
+  Widget _videoStatusCard({
+    required GeneratedVideo video,
+    required Widget center,
+    required String label,
+    double imageOpacity = 0.45,
+    VoidCallback? onLongPress,
+  }) {
+    return GestureDetector(
+      onLongPress: onLongPress,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppConstants.radiusM),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Opacity(
+              opacity: imageOpacity,
+              child: AppImage(path: video.sourceImageUrl, fit: BoxFit.cover),
+            ),
+            ColoredBox(
+              color: CupertinoColors.black.withValues(alpha: 0.35),
+            ),
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  center,
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: CupertinoColors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProcessingVideoCard(GeneratedVideo video) {
+    return _videoStatusCard(
+      video: video,
+      center: Container(
+        width: 48,
+        height: 48,
+        decoration: const BoxDecoration(
+          gradient: AppConstants.accentGradient,
+          shape: BoxShape.circle,
+        ),
+        child: const CupertinoActivityIndicator(color: CupertinoColors.white),
+      ),
+      label: context.tr('video_processing'),
+    );
+  }
+
+  Widget _buildFailedVideoCard(GeneratedVideo video) {
+    return _videoStatusCard(
+      video: video,
+      imageOpacity: 0.25,
+      center: GestureDetector(
+        onTap: () => _confirmRemoveVideo(video),
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: CupertinoColors.systemRed.withValues(alpha: 0.85),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            CupertinoIcons.xmark,
+            color: CupertinoColors.white,
+            size: 20,
+          ),
+        ),
+      ),
+      label: context.tr('video_failed_refunded'),
+      onLongPress: () => _confirmRemoveVideo(video),
+    );
+  }
+
+  Future<void> _confirmRemoveVideo(GeneratedVideo video) async {
+    final remove = await showCupertinoDialog<bool>(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: Text(context.tr('video_failed_refunded')),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(context.tr('cancel')),
+          ),
+          CupertinoDialogAction(
+            isDestructiveAction: true,
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(context.tr('delete')),
+          ),
+        ],
+      ),
+    );
+    if (remove == true) {
+      ref.read(videoControllerProvider.notifier).removeVideo(video.id);
+    }
   }
 }

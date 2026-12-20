@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import '../../../core/billing/credit_service.dart';
 import '../../../core/storage/app_preferences.dart';
 import '../../../domain/entities/generated_video.dart';
 
@@ -14,7 +15,63 @@ class VideoController extends _$VideoController {
 
   @override
   Map<String, List<GeneratedVideo>> build() {
-    return _loadFromPrefs();
+    final loaded = _loadFromPrefs();
+    return _recoverInterruptedJobs(loaded);
+  }
+
+  /// Uygulama kapanırken yarım kalan işler ("processing") devam ettirilemez:
+  /// başarısız say ve kredisini iade et.
+  Map<String, List<GeneratedVideo>> _recoverInterruptedJobs(
+    Map<String, List<GeneratedVideo>> loaded,
+  ) {
+    var refund = 0;
+    final recovered = <String, List<GeneratedVideo>>{};
+    for (final entry in loaded.entries) {
+      recovered[entry.key] = entry.value.map((v) {
+        if (v.status == 'processing' || v.status == 'pending') {
+          refund += v.creditCost;
+          return v.copyWith(status: 'failed');
+        }
+        return v;
+      }).toList();
+    }
+    if (refund > 0) {
+      Future.microtask(() {
+        ref.read(creditServiceProvider.notifier).addCredits(refund);
+        _persist();
+      });
+    }
+    return recovered;
+  }
+
+  /// Arka plan işinin geçici kaydını gerçek videoyla değiştir.
+  void replaceVideo(String oldId, GeneratedVideo video) {
+    final updated = <String, List<GeneratedVideo>>{};
+    var replaced = false;
+    for (final entry in state.entries) {
+      updated[entry.key] = entry.value.map((v) {
+        if (v.id == oldId) {
+          replaced = true;
+          return video;
+        }
+        return v;
+      }).toList();
+    }
+    if (!replaced) {
+      final list = updated[video.characterId] ?? [];
+      updated[video.characterId] = [...list, video];
+    }
+    state = updated;
+    _persist();
+  }
+
+  /// Videoyu listeden kaldır (ör. başarısız kayıtlar).
+  void removeVideo(String videoId) {
+    state = {
+      for (final entry in state.entries)
+        entry.key: entry.value.where((v) => v.id != videoId).toList(),
+    };
+    _persist();
   }
 
   Map<String, List<GeneratedVideo>> _loadFromPrefs() {

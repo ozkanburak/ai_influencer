@@ -1,3 +1,4 @@
+import '../../../core/widgets/gradient_button.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -367,7 +368,7 @@ class _CharacterSelectionScreenState
               ),
             ),
             const SizedBox(height: 18),
-            CupertinoButton.filled(
+            GradientFilledButton(
               onPressed: _retryCooldownSeconds > 0
                   ? null
                   : _generateInitialCharacters,
@@ -448,7 +449,7 @@ class _CharacterSelectionScreenState
         children: [
           SizedBox(
             width: double.infinity,
-            child: CupertinoButton.filled(
+            child: GradientFilledButton(
               onPressed: _selectedIndex == null ? null : _onApprove,
               child: Text(context.tr('approve_start')),
             ),

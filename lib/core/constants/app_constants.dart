@@ -2,7 +2,8 @@ import 'package:flutter/cupertino.dart';
 
 class AppConstants {
   // Accent
-  static const Color primaryColor = Color(0xFF6C63FF);
+  static const Color primaryColor = Color(0xFF7B61FF);
+  static const Color accentPinkColor = Color(0xFFFF5FA2);
   static const Color primarySurfaceColor = CupertinoDynamicColor.withBrightness(
     color: Color(0xFFEDEBFF),
     darkColor: Color(0xFF232244),
@@ -129,4 +130,23 @@ class AppConstants {
       ),
     ];
   }
+
+  // ── Brand (v1.1) ──
+  /// Ana vurgu gradyanı: CTA butonları, seçili kartlar, rozetler.
+  static const LinearGradient accentGradient = LinearGradient(
+    colors: [Color(0xFF7B61FF), Color(0xFFB45CF0), Color(0xFFFF5FA2)],
+    stops: [0.0, 0.55, 1.0],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  /// Onboarding ve paywall gibi her zaman koyu görünen ekranlar.
+  static const Color immersiveBackground = Color(0xFF0B0B12);
+  static const Color immersiveSurface = Color(0xFF17171F);
+  static const Color immersiveBorder = Color(0xFF2A2A36);
+
+  // Köşe yarıçapları
+  static const double radiusS = 12;
+  static const double radiusM = 16;
+  static const double radiusL = 24;
 }

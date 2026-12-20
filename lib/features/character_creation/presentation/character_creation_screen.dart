@@ -1,3 +1,4 @@
+import '../../../core/widgets/gradient_button.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -406,7 +407,7 @@ class _CharacterCreationScreenState
               padding: const EdgeInsets.all(20),
               child: SizedBox(
                 width: double.infinity,
-                child: CupertinoButton.filled(
+                child: GradientFilledButton(
                   onPressed: _nextStep,
                   child: _currentStep == 1
                       ? Row(

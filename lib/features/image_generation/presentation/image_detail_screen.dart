@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
+import '../../video/application/video_job_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
@@ -8,16 +9,13 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/api/repository_providers.dart';
 import '../../../core/billing/credit_service.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/media/image_export_service.dart';
 import '../../../core/localization/app_localizations.dart';
-import '../../../core/services/supabase_service.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../character_creation/presentation/character_state.dart';
 import '../../video/presentation/video_generation_sheet.dart';
-import '../../video/presentation/video_state.dart';
 
 class ImageDetailScreen extends ConsumerStatefulWidget {
   final List<String> imageUrls;
@@ -188,7 +186,7 @@ class _ImageDetailScreenState extends ConsumerState<ImageDetailScreen> {
     );
   }
 
-  bool _isGeneratingVideo = false;
+  final bool _isGeneratingVideo = false;
 
   Widget _buildVideoGenerateButton() {
     return Padding(
@@ -198,13 +196,8 @@ class _ImageDetailScreenState extends ConsumerState<ImageDetailScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                AppConstants.primaryColor,
-                AppConstants.primaryColor.withValues(alpha: 0.8),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(12),
+            gradient: AppConstants.accentGradient,
+            borderRadius: BorderRadius.circular(AppConstants.radiusM),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -260,18 +253,13 @@ class _ImageDetailScreenState extends ConsumerState<ImageDetailScreen> {
   ) {
     // Kullanıcı kendi prompt'unu yazdıysa, onu video-optimize ederek gönder
     if (userPrompt != null && userPrompt.trim().isNotEmpty) {
-      final cleaned = userPrompt.trim();
-      // Kullanıcı prompt'una hareket/kamera ipuçları ekle (yoksa)
-      final hasMotion = cleaned.toLowerCase().contains('move') ||
-          cleaned.toLowerCase().contains('walk') ||
-          cleaned.toLowerCase().contains('turn') ||
-          cleaned.toLowerCase().contains('look') ||
-          cleaned.toLowerCase().contains('hareket') ||
-          cleaned.toLowerCase().contains('yürü');
-      if (hasMotion) return cleaned;
-      return '$cleaned. Subtle natural movement, gentle camera drift.';
+      // Hareket şablonu + başlangıç karesine bağlılık talimatı.
+      return '${userPrompt.trim()}. '
+          'The video starts from the provided image: keep exactly the same '
+          'person, face, hairstyle, outfit and setting throughout. Only add '
+          'natural, realistic motion. No face morphing, no extra people, '
+          'steady realistic smartphone-video look.';
     }
-
     // Kullanıcı prompt yazmadı — sceneJson'dan zengin prompt oluştur
     final parts = <String>[];
 
@@ -406,50 +394,51 @@ class _ImageDetailScreenState extends ConsumerState<ImageDetailScreen> {
       return;
     }
 
-    setState(() => _isGeneratingVideo = true);
-
-    // Akıllı video prompt oluştur — sceneJson bilgilerini kullanarak
+    // Prompt: seçilen hareket şablonu + sahne bilgisi
     final videoPrompt = _buildOptimizedVideoPrompt(
       sceneJson,
       config.prompt.isNotEmpty ? config.prompt : null,
     );
 
-    final result = await ref.read(replicateRepositoryProvider).generateVideo(
-          characterId: charId,
-          sourceImageUrl: currentImageUrl,
-          prompt: videoPrompt,
-          duration: config.duration,
-          resolution: config.resolution,
-          audio: config.audio,
-        );
+    // Arka planda başlat: ekrandan çıkılsa da iş sürer, kredi baştan ayrılır,
+    // başarısız olursa iade edilir.
+    final jobId = ref.read(videoJobServiceProvider).start(
+      characterId: charId,
+      sourceImageUrl: currentImageUrl,
+      prompt: videoPrompt,
+      duration: config.duration,
+      resolution: config.resolution,
+      audio: config.audio,
+      creditCost: config.creditCost,
+    );
 
     if (!mounted) return;
+    if (jobId == null) {
+      context.push('/paywall');
+      return;
+    }
 
-    result.fold(
-      (failure) async {
-        setState(() => _isGeneratingVideo = false);
-        await _showAlert('Error', failure.message);
-      },
-      (video) async {
-        // Kredi düş
-        creditService.consumeCredits(config.creditCost);
-
-        final savedVideo = video.copyWith(creditCost: config.creditCost);
-
-        // Video'yu state'e kaydet (lokal SharedPreferences)
-        ref.read(videoControllerProvider.notifier).addVideo(savedVideo);
-
-        // Video metadata'yı Supabase'e de yedekle (arka planda)
-        SupabaseService.instance.insertGeneratedVideo(savedVideo);
-
-        setState(() => _isGeneratingVideo = false);
-
-        // Video player ekranına git
-        if (mounted) {
-          context.push('/gallery/video', extra: video);
-        }
-      },
+    final goToGallery = await showCupertinoDialog<bool>(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: Text(context.tr('vm_started_title')),
+        content: Text(context.tr('vm_started_body')),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(context.tr('ok')),
+          ),
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(context.tr('go_to_gallery')),
+          ),
+        ],
+      ),
     );
+    if (goToGallery == true && mounted) {
+      context.go('/gallery');
+    }
   }
 
   Future<void> _reportImage() async {

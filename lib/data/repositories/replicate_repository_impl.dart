@@ -378,11 +378,20 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
     }
   }
 
+  /// GPT Image 2 için prompt.
+  ///
+  /// Sıra önem sırasıdır: (1) kimlik/referans → (2) kişi → (3) sahne →
+  /// (4) fotoğraf stili → (5) gerçekçilik → (6) kaçınılacaklar.
+  /// Her bölüm tek satır, doğal cümlelerle; tekrar eden ifadeler ayıklanır.
   String _buildPrompt({
     required Map<String, dynamic> characterLock,
     required Map<String, dynamic> sceneJson,
     int? seed,
   }) {
+    String clean(Object? value) => value?.toString().trim() ?? '';
+    String joinParts(Iterable<Object?> parts, [String separator = ' ']) =>
+        parts.map(clean).where((p) => p.isNotEmpty).join(separator);
+
     final hair = characterLock['hair'] as Map<String, dynamic>? ?? {};
     final eyes = characterLock['eyes'] is Map<String, dynamic>
         ? characterLock['eyes'] as Map<String, dynamic>
@@ -392,102 +401,116 @@ class ReplicateRepositoryImpl implements ReplicateRepository {
     final body = characterLock['body'] as Map<String, dynamic>? ?? {};
     final style = characterLock['style'] as Map<String, dynamic>? ?? {};
     final meta = sceneJson['meta'] as Map<String, dynamic>? ?? {};
-    final styleHints = (sceneJson['style_hints'] as List<dynamic>? ?? const [])
-        .map((item) => item.toString())
-        .where((item) => item.isNotEmpty)
-        .toList();
+
+    final isLoose = sceneJson['identity_mode']?.toString() == 'loose';
+    final hasReference =
+        clean(sceneJson['reference_image_url']).isNotEmpty && !isLoose;
+    final isUserFace = sceneJson['source_mode'] == 'user_face';
+
+    final sections = <String>[];
+
+    // 1) KİMLİK — en önemli talimat en başta.
+    if (hasReference) {
+      sections.add(
+        isUserFace
+            ? 'IDENTITY: The attached reference photo shows a real person. The new photo must show exactly this same person: same face shape, eyes, nose, lips, jawline, hairline, skin tone and visible age. Do not beautify, slim down or de-age them.'
+            : 'IDENTITY: The attached reference image is this character. The new photo must show exactly the same person: same face geometry, eye shape, nose, lips, hairline, skin tone, ethnicity and visible age.',
+      );
+    } else if (isLoose) {
+      sections.add(
+        'NEW PERSON: Create one distinct, believable adult who could be a real social media creator. Attractive in a real-life way with natural asymmetry, not a doll-like or model-template face.'
+        '${seed != null ? ' Variation $seed: this person must look clearly different from other variations.' : ''}',
+      );
+    }
+
+    // 2) KİŞİ
+    final who = joinParts([
+      characterLock['age'] != null ? '${clean(characterLock['age'])}-year-old' : null,
+      characterLock['ethnicity'],
+      characterLock['gender'],
+    ]);
+    final traits = <String>[
+      if (hair['color'] != null || hair['style'] != null)
+        'hair ${joinParts([hair['color'], hair['style'], if (!isLoose) hair['length']])}',
+      if (eyes['color'] != null)
+        'eyes ${joinParts([eyes['color'], if (!isLoose) eyes['shape']])}',
+      if (body['type'] != null) 'build ${clean(body['type'])}',
+      if (!isLoose && skin.isNotEmpty)
+        'skin ${joinParts([skin['tone'], skin['undertone'], skin['details']])}',
+      if (!isLoose && face.isNotEmpty)
+        'face ${joinParts([face['shape'], face['signature_feature']])}',
+      if (!isLoose && style['fashion'] != null)
+        'personal style ${clean(style['fashion'])}',
+      if (!isLoose && characterLock['vibe'] != null)
+        'vibe ${clean(characterLock['vibe'])}',
+    ].where((t) => t.trim().contains(' ')).toList();
+    sections.add(
+      'PERSON: ${who.isEmpty ? 'an adult' : 'a $who'}'
+      '${traits.isEmpty ? '' : ' — ${traits.join('; ')}'}.',
+    );
     final agePrompt = _buildAgePrompt(characterLock['age']);
-    final identityMode = sceneJson['identity_mode']?.toString() ?? 'strict';
-    final isLooseIdentity = identityMode == 'loose';
-    final negativeGuidance = promptCatalog.generation.negativePrompt
+    if (agePrompt.isNotEmpty) sections.add(agePrompt);
+    if (isLoose && sceneJson['diversity_direction'] != null) {
+      sections.add(
+        'FACE STRUCTURE (follow exactly): ${clean(sceneJson['diversity_direction'])}.',
+      );
+    }
+
+    // 3) SAHNE
+    final place = joinParts([sceneJson['location'], sceneJson['time']], ', ');
+    final scene = <String>[
+      if (clean(sceneJson['subject']).isNotEmpty)
+        'Moment: ${clean(sceneJson['subject'])}',
+      if (place.isNotEmpty) 'Place: $place',
+      if (clean(sceneJson['pose']).isNotEmpty) 'Pose: ${clean(sceneJson['pose'])}',
+      if (clean(sceneJson['expression']).isNotEmpty)
+        'Expression: ${clean(sceneJson['expression'])}',
+      if (clean(sceneJson['outfit']).isNotEmpty)
+        'Outfit: ${clean(sceneJson['outfit'])}',
+      if (clean(sceneJson['atmosphere']).isNotEmpty)
+        'Mood: ${clean(sceneJson['atmosphere'])}',
+    ];
+    if (scene.isNotEmpty) sections.add('SCENE: ${scene.join('. ')}.');
+
+    // 4) FOTOĞRAF STİLİ — tekrarsız
+    final camera = joinParts([meta['camera'], meta['lens']], ', ');
+    final styleParts = <String>[];
+    final seen = <String>{};
+    void addStyle(Object? value) {
+      final text = clean(value);
+      if (text.isEmpty) return;
+      if (seen.add(text.toLowerCase())) styleParts.add(text);
+    }
+
+    addStyle(
+      camera.isEmpty
+          ? 'candid smartphone photo'
+          : 'candid photo taken on a smartphone ($camera)',
+    );
+    addStyle(sceneJson['style'] ?? promptCatalog.generation.defaultStyle);
+    addStyle(meta['style']);
+    for (final hint in (sceneJson['style_hints'] as List<dynamic>? ?? const [])) {
+      addStyle(hint);
+    }
+    sections.add('PHOTO STYLE: ${styleParts.join(', ')}.');
+
+    // 5) GERÇEKÇİLİK
+    final realism = _realismBoostersForMode(isLoose);
+    if (realism.isNotEmpty) {
+      sections.add('REALISM: ${realism.join('; ')}.');
+    }
+
+    // 6) KAÇIN
+    final avoid = promptCatalog.generation.negativePrompt
         .split(',')
         .map((item) => item.trim())
         .where((item) => item.isNotEmpty)
-        .take(10)
+        .where((item) => !(isLoose && item.toLowerCase() == 'different person'))
+        .take(12)
         .join(', ');
+    if (avoid.isNotEmpty) sections.add('AVOID: $avoid.');
 
-    final segments = <String>[
-      'Real candid smartphone photo of an adult person, as if captured on a phone by a friend or by the subject. Not a studio shoot, not CGI, not a beauty-filtered portrait, not a fashion campaign.',
-      if (seed != null)
-        'Unique person variant seed $seed — this seed MUST produce a completely different individual from any other seed.',
-      if (agePrompt.isNotEmpty) agePrompt,
-      if (!isLooseIdentity) 'Identity lock:',
-      if (!isLooseIdentity && characterLock['name'] != null)
-        'name ${characterLock['name']}',
-      if (characterLock['age'] != null) 'age ${characterLock['age']}',
-      if (characterLock['gender'] != null) 'gender ${characterLock['gender']}',
-      if (characterLock['ethnicity'] != null)
-        'ethnicity ${characterLock['ethnicity']}',
-      if (characterLock['niche'] != null) 'niche ${characterLock['niche']}',
-      // ── Hair & eyes: ALWAYS sent (user's choice) in both modes ──
-      if (hair['color'] != null || hair['style'] != null)
-        'hair ${[hair['color'], hair['style'], if (!isLooseIdentity) hair['length'], if (!isLooseIdentity) hair['volume']].whereType<Object>().join(' ')}'
-            .trim(),
-      if (eyes['color'] != null)
-        'eyes ${[eyes['color'], if (!isLooseIdentity) eyes['shape']].whereType<Object>().join(' ')}'
-            .trim(),
-      // ── Body type: ALWAYS sent ──
-      if (body['type'] != null) 'body type ${body['type']}',
-      // ── LOOSE MODE: diversity direction defines FACE STRUCTURE only ──
-      if (isLooseIdentity && sceneJson['diversity_direction'] != null)
-        'FACE STRUCTURE FOR THIS CANDIDATE (must follow exactly): ${sceneJson['diversity_direction']}. Generate a distinct believable face with this bone structure and vibe. Avoid doll-like, model-template, or overly symmetrical proportions.',
-      // ── STRICT MODE: full detailed DNA lock ──
-      if (skin.isNotEmpty && !isLooseIdentity)
-        'skin ${[skin['tone'], skin['undertone'], skin['texture'], skin['details']].whereType<Object>().join(' ')}'
-            .trim(),
-      if (face.isNotEmpty && !isLooseIdentity)
-        'face ${[face['shape'], face['eyebrows'], face['nose'], face['lips'], face['signature_feature']].whereType<Object>().join(' ')}'
-            .trim(),
-      if (body.isNotEmpty && !isLooseIdentity)
-        'body ${[body['type'], body['height'], body['frame']].whereType<Object>().join(' ')}'
-            .trim(),
-      if (style['fashion'] != null && !isLooseIdentity)
-        'fashion style ${style['fashion']}',
-      if (!isLooseIdentity && characterLock['vibe'] != null)
-        'vibe ${characterLock['vibe']}',
-      'Scene:',
-      if (sceneJson['subject'] != null) 'action ${sceneJson['subject']}',
-      if (sceneJson['location'] != null) 'location ${sceneJson['location']}',
-      if (sceneJson['time'] != null) 'time ${sceneJson['time']}',
-      if (sceneJson['atmosphere'] != null)
-        'atmosphere ${sceneJson['atmosphere']}',
-      if (sceneJson['pose'] != null) 'pose ${sceneJson['pose']}',
-      if (sceneJson['expression'] != null)
-        'expression ${sceneJson['expression']}',
-      if (sceneJson['outfit'] != null) 'outfit ${sceneJson['outfit']}',
-      if (sceneJson['environment'] != null)
-        'environment ${sceneJson['environment']}',
-      'Capture style:',
-      if (meta['quality'] != null) 'quality ${meta['quality']}',
-      if (meta['resolution'] != null) 'resolution ${meta['resolution']}',
-      if (meta['camera'] != null) 'camera ${meta['camera']}',
-      if (meta['lens'] != null) 'lens ${meta['lens']}',
-      if (meta['aspect_ratio'] != null) 'aspect ratio ${meta['aspect_ratio']}',
-      if (meta['style'] != null) 'style ${meta['style']}',
-      if (sceneJson['style'] != null)
-        sceneJson['style'].toString()
-      else
-        promptCatalog.generation.defaultStyle,
-      ...styleHints,
-      ..._realismBoostersForMode(isLooseIdentity),
-      if (sceneJson['reference_image_url'] != null &&
-          sceneJson['source_mode'] == 'user_face')
-        'The provided reference image is a real photo of the person. Use it as the identity anchor: preserve face shape, eye spacing, nose, lips, jawline, hairline, skin texture, and visible age. Do not beautify or de-age the person; keep natural asymmetry and normal phone-camera texture.',
-      if (sceneJson['reference_image_url'] != null &&
-          sceneJson['source_mode'] != 'user_face')
-        'Use the provided reference image as the same person identity. Match face geometry, visible age, ethnicity, eye shape, nose shape, lip shape, hairline, and overall likeness while keeping a natural phone-photo look.',
-      if (sceneJson['identity_mode'] == 'strict')
-        'Strict identity lock enabled: preserve the same facial identity and visible age across every generation. Keep natural skin texture, small asymmetries, real expression lines, stray hairs, and ordinary camera imperfections.',
-      if (sceneJson['identity_mode'] == 'loose')
-        'CANDIDATE GENERATION MODE: Create a distinct believable adult who could be a real social-media creator. Attractive but not perfect: natural asymmetry, normal skin texture, realistic hair, varied facial proportions, and a real expression. Follow the appearance direction without making a poreless doll face.',
-      if (negativeGuidance.isNotEmpty) 'Avoid: $negativeGuidance.',
-      'Everyday phone-photo realism: believable shadows, true-to-life proportions, subtle pores, fine skin texture, slight lens distortion, natural crop, fabric wrinkles, imperfect posture, realistic hands, no poreless beauty-filter finish.',
-    ];
-
-    return segments
-        .where((part) => part.trim().isNotEmpty)
-        .map((part) => part.trim())
-        .join(' ');
+    return sections.join('\n');
   }
 
   String _buildAgePrompt(dynamic rawAge) {

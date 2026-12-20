@@ -33,28 +33,34 @@ class MainShellScreen extends StatelessWidget {
                 activeColor: AppConstants.primaryColor,
                 inactiveColor: AppConstants.textTertiaryColor,
                 backgroundColor: AppConstants.chromeBackgroundColor,
+                height: 56,
+                iconSize: 26,
                 border: Border(
                   top: BorderSide(
-                    color: AppConstants.borderColor.withValues(alpha: 0.75),
-                    width: 0.6,
+                    color: AppConstants.borderColor.withValues(alpha: 0.35),
+                    width: 0.5,
                   ),
                 ),
                 onTap: _onTabSelected,
                 items: [
                   BottomNavigationBarItem(
-                    icon: const Icon(CupertinoIcons.house_fill),
+                    icon: const Icon(CupertinoIcons.house),
+                    activeIcon: const Icon(CupertinoIcons.house_fill),
                     label: context.tr('home'),
                   ),
                   BottomNavigationBarItem(
-                    icon: const Icon(CupertinoIcons.add_circled),
+                    icon: const Icon(CupertinoIcons.plus_app),
+                    activeIcon: const Icon(CupertinoIcons.plus_app_fill),
                     label: context.tr('create'),
                   ),
                   BottomNavigationBarItem(
                     icon: const Icon(CupertinoIcons.photo_on_rectangle),
+                    activeIcon: const Icon(CupertinoIcons.photo_fill_on_rectangle_fill),
                     label: context.tr('gallery'),
                   ),
                   BottomNavigationBarItem(
-                    icon: const Icon(CupertinoIcons.settings_solid),
+                    icon: const Icon(CupertinoIcons.gear),
+                    activeIcon: const Icon(CupertinoIcons.gear_solid),
                     label: context.tr('settings'),
                   ),
                 ],

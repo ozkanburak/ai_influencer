@@ -2,25 +2,23 @@
   "composer": {
     "title": "Social Post Prompt",
     "subtitle": "Use the approved reference image to keep the same character identity across every post.",
-    "promptPlaceholder": "Describe the post like a real phone capture. Example: mirror selfie after pilates, warm lamp light, story-ready iPhone frame"
+    "promptPlaceholder": "Describe the moment. Example: sipping coffee on a sunny balcony, wearing a cozy sweater"
   },
   "generation": {
-    "defaultStyle": "candid iPhone social media photo, authentic lifestyle snapshot, practical light, natural skin texture, lightly imperfect, not over-retouched",
-    "negativePrompt": "cgi look, plastic skin, wax face, doll face, cartoon, illustration, anime, 3d render, glossy beauty retouch, airbrushed skin, poreless skin, heavy makeup glam, studio flash, unreal symmetry, overly perfect face, beauty filter, exaggerated eyes, overly white teeth, ai artifacts, lowres, oversharpened skin, blurred face, warped background, broken anatomy, deformed hands, extra fingers, wrong phone reflection, text, watermark, logo, different person, identity drift, face swap, changed ethnicity, changed facial structure",
+    "defaultStyle": "candid smartphone photo, natural light, true-to-life colors",
+    "negativePrompt": "plastic or airbrushed skin, doll face, cartoon, 3d render, CGI look, beauty filter, distorted hands, extra fingers, warped background, text, watermark, logo, different person",
     "metaDefaults": {
       "quality": "realistic phone photo",
       "resolution": "2k",
       "camera": "iPhone 15 Pro",
       "lens": "24mm wide",
       "aspect_ratio": "2:3",
-      "style": "real iPhone capture, natural exposure, slight sensor noise, normal skin texture, casual social media photo quality"
+      "style": "real iPhone capture, natural exposure, slight sensor grain"
     },
     "realismBoosters": [
-      "real adult person, believable anatomy, casual social media snapshot",
-      "natural skin texture with subtle pores, fine lines, tiny asymmetries, no beauty filter",
-      "practical lamp, window, or street light only, realistic dynamic range",
-      "handheld framing, slight lens distortion, natural crop, occasional motion softness",
-      "keep exact identity, face geometry, ethnicity, eye shape, jawline, and hairline consistent"
+      "natural skin texture with subtle pores and tiny asymmetries",
+      "handheld phone framing with a natural, slightly imperfect crop",
+      "realistic hands and believable anatomy"
     ]
   },
   "advancedFields": [
@@ -63,398 +61,743 @@
   ],
   "promptLibrary": [
     {
-      "id": "ac581ffd-363b-43c1-9f15-4a05a6f53d08",
-      "title": "Beach Sunset Portrait",
-      "category": "Outdoor",
-      "description": "Golden-hour lifestyle portrait with warm skin tones and relaxed energy.",
-      "subject": "golden-hour beach portrait, relaxed influencer moment",
-      "scene": {
-        "location": "beach walkway near the shoreline",
-        "time": "golden hour before sunset",
-        "atmosphere": "warm breeze, soft summer glow, relaxed vacation mood",
-        "pose": "casual standing pose with natural weight shift",
-        "expression": "soft confident smile",
-        "outfit": "light summer set with natural fabric movement"
-      },
-      "styleHints": [
-        "soft warm tones",
-        "cinematic composition",
-        "shallow depth feel without looking like DSLR glamour",
-        "real vacation photo energy"
-      ]
-    },
-    {
-      "id": "babf1a94-a917-4ce0-ad48-304eec6d9b14",
-      "title": "Beach Sunset Portrait",
-      "category": "Outdoor",
-      "description": "Golden-hour lifestyle portrait with warm skin tones and relaxed energy.",
-      "subject": "golden-hour beach portrait, sitting by the water",
-      "scene": {
-        "location": "sandy beach near gentle waves",
-        "time": "late afternoon",
-        "atmosphere": "peaceful, warm, cinematic sunset",
-        "pose": "sitting on the sand with relaxed posture",
-        "expression": "calm gaze into the distance",
-        "outfit": "casual beachwear"
-      },
-      "styleHints": [
-        "soft warm tones",
-        "cinematic composition",
-        "shallow depth feel without looking like DSLR glamour",
-        "real vacation photo energy"
-      ]
-    },
-    {
-      "id": "e35f5fa4-2418-45dd-8bcc-f685fb1af3ee",
-      "title": "Beach Sunset Portrait",
-      "category": "Outdoor",
-      "description": "Golden-hour lifestyle portrait with warm skin tones and relaxed energy.",
-      "subject": "sunset portrait, holding a tropical drink",
-      "scene": {
-        "location": "beachside cafe patio",
-        "time": "beautiful vibrant sunset",
-        "atmosphere": "breezy, fun, social media aesthetic",
-        "pose": "leaning against the railing, holding a drink",
-        "expression": "playful smile",
-        "outfit": "stylish summer evening wear"
-      },
-      "styleHints": [
-        "soft warm tones",
-        "cinematic composition",
-        "shallow depth feel without looking like DSLR glamour",
-        "real vacation photo energy"
-      ]
-    },
-    {
-      "id": "3b8c2d77-cd92-461f-af4a-dcc125a31c28",
-      "title": "Urban Street Style",
-      "category": "Fashion",
-      "description": "City-night fashion capture with believable street lighting.",
-      "subject": "night street selfie while walking through the city",
-      "scene": {
-        "location": "busy city side street with shop lights",
-        "time": "blue hour turning into night",
-        "atmosphere": "alive, cinematic, casually stylish",
-        "pose": "arm-length selfie while walking, slight shoulder angle",
-        "expression": "calm confident look",
-        "outfit": "clean fitted streetwear top with simple accessories"
-      },
-      "styleHints": [
-        "city bokeh from practical lights",
-        "handheld smartphone framing",
-        "street-style realism",
-        "no luxury editorial overprocessing"
-      ]
-    },
-    {
-      "id": "3ab3971e-09f8-4ad1-97f9-ea7e15f0771d",
-      "title": "Urban Street Style",
-      "category": "Fashion",
-      "description": "City-night fashion capture with believable street lighting.",
-      "subject": "urban night fashion portrait under neon lights",
-      "scene": {
-        "location": "downtown area illuminated by neon signs",
-        "time": "late evening",
-        "atmosphere": "moody, trendy, high contrast",
-        "pose": "leaning against a brick wall",
-        "expression": "cool intense look",
-        "outfit": "layered streetwear jacket"
-      },
-      "styleHints": [
-        "city bokeh from practical lights",
-        "handheld smartphone framing",
-        "street-style realism",
-        "no luxury editorial overprocessing"
-      ]
-    },
-    {
-      "id": "70a1c0f6-cc9b-44d1-b461-a46651015762",
-      "title": "Urban Street Style",
-      "category": "Fashion",
-      "description": "City-night fashion capture with believable street lighting.",
-      "subject": "casual street selfie waiting for a taxi",
-      "scene": {
-        "location": "curbside near a busy street crossing",
-        "time": "dusk",
-        "atmosphere": "hectic city backdrop, sharp focus",
-        "pose": "looking slightly away from camera, natural angle",
-        "expression": "subtle smirk",
-        "outfit": "casual chic city wear"
-      },
-      "styleHints": [
-        "city bokeh from practical lights",
-        "handheld smartphone framing",
-        "street-style realism",
-        "no luxury editorial overprocessing"
-      ]
-    },
-    {
-      "id": "cozy_coffee_shop",
-      "title": "Cozy Coffee Shop",
+      "id": "local_morning_coffee",
+      "title": "Morning Coffee",
       "category": "Lifestyle",
-      "description": "Warm indoor content for casual story posts and feed shots.",
-      "subject": "casual coffee shop selfie before posting a story",
+      "description": "Slow morning at home with coffee.",
+      "subject": "making pour-over coffee at the kitchen counter",
       "scene": {
-        "location": "cafe corner with scattered books",
-        "time": "late afternoon",
-        "atmosphere": "cozy, slow, intimate everyday routine",
-        "pose": "looking down at a book, casual posture",
-        "expression": "gentle relaxed smile",
-        "outfit": "minimal knit top layered with a light jacket"
-      },
-      "styleHints": [
-        "window light and warm interior shadows",
-        "cozy lifestyle content",
-        "subtle grain and natural skin texture"
-      ]
-    },
-    {
-      "id": "dbf67d2a-839b-40e9-8d2d-ad674b038c89",
-      "title": "Cozy Coffee Shop",
-      "category": "Lifestyle",
-      "description": "Warm indoor content for casual story posts and feed shots.",
-      "subject": "coffee shop selfie, reading a book",
-      "scene": {
-        "location": "cafe corner with scattered books",
-        "time": "late afternoon",
-        "atmosphere": "cozy, slow, intimate everyday routine",
-        "pose": "looking down at a book, casual posture",
-        "expression": "gentle relaxed smile",
-        "outfit": "minimal knit top layered with a light jacket"
-      },
-      "styleHints": [
-        "window light and warm interior shadows",
-        "cozy lifestyle content",
-        "subtle grain and natural skin texture"
-      ]
-    },
-    {
-      "id": "fitness_studio",
-      "title": "Fitness Studio",
-      "category": "Fitness",
-      "description": "Post-workout mirror content with authentic gym lighting.",
-      "subject": "post-workout mirror selfie for a fitness update",
-      "scene": {
-        "location": "gym weights area",
-        "time": "early evening after training",
-        "atmosphere": "focused, fresh, energetic but natural",
-        "pose": "holding a water bottle, confident stance",
-        "expression": "calm determined look",
-        "outfit": "clean athletic set with realistic compression fabric"
-      },
-      "styleHints": [
-        "practical overhead gym light",
-        "real workout glow, not oily airbrushed skin",
-        "authentic social media fitness post"
-      ]
-    },
-    {
-      "id": "838fcfa0-b990-41e3-99d6-a4254407d1b6",
-      "title": "Fitness Studio",
-      "category": "Fitness",
-      "description": "Post-workout mirror content with authentic gym lighting.",
-      "subject": "mid-workout mirror selfie",
-      "scene": {
-        "location": "gym weights area",
-        "time": "early evening after training",
-        "atmosphere": "focused, fresh, energetic but natural",
-        "pose": "holding a water bottle, confident stance",
-        "expression": "calm determined look",
-        "outfit": "clean athletic set with realistic compression fabric"
-      },
-      "styleHints": [
-        "practical overhead gym light",
-        "real workout glow, not oily airbrushed skin",
-        "authentic social media fitness post"
-      ]
-    },
-    {
-      "id": "travel_old_town",
-      "title": "Exploring Old Town",
-      "category": "Travel",
-      "description": "Wandering through historical European streets with a candid tourist vibe.",
-      "subject": "casual walking portrait in a historic street",
-      "scene": {
-        "location": "cobblestone street with old european architecture",
-        "time": "mid afternoon",
-        "atmosphere": "wanderlust, joyful, sunny travel day",
-        "pose": "walking towards the camera, looking slightly sideways",
-        "expression": "happy authentic smile",
-        "outfit": "comfortable chic travel outfit, light layers"
-      },
-      "styleHints": [
-        "sunny outdoor lighting",
-        "street photography aesthetic",
-        "natural social media travel post"
-      ]
-    },
-    {
-      "id": "wellness_skincare",
-      "title": "Morning Skincare",
-      "category": "Wellness",
-      "description": "Fresh-faced morning bathroom selfie showing off natural glow.",
-      "subject": "bathroom mirror selfie during morning skincare routine",
-      "scene": {
-        "location": "bright modern bathroom mirror",
+        "location": "small sunlit apartment kitchen with plants and ceramic mugs",
         "time": "early morning",
-        "atmosphere": "fresh, clean, healthy self-care routine",
-        "pose": "holding a skincare product, leaning slightly over the sink",
-        "expression": "soft relaxed smile",
-        "outfit": "white plush bathrobe or comfortable lounge set"
+        "atmosphere": "calm, slow, cozy start to the day",
+        "pose": "standing at the counter, pouring water from a kettle, body angled three-quarters to camera",
+        "expression": "relaxed soft smile, eyes on the coffee",
+        "outfit": "oversized knit sweater and loose linen trousers"
       },
       "styleHints": [
-        "bright soft bathroom lighting",
-        "clean aesthetic",
-        "authentic morning routine"
-      ]
+        "warm window light from the side",
+        "shot by a friend from across the kitchen"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Sabah Kahvesi",
+          "category": "Yaşam",
+          "description": "Evde kahveyle sakin bir sabah."
+        }
+      }
     },
     {
-      "id": "nightlife_dinner_date",
-      "title": "Dinner Date Ready",
-      "category": "Nightlife",
-      "description": "Elegant evening portrait in a dimly lit, luxurious restaurant.",
-      "subject": "elegant portrait sitting at a candlelit restaurant table",
+      "id": "local_bookstore_browse",
+      "title": "Bookstore Browse",
+      "category": "Lifestyle",
+      "description": "Browsing shelves in a cozy bookstore.",
+      "subject": "browsing books in a small independent bookstore",
       "scene": {
-        "location": "upscale dimly lit restaurant",
-        "time": "late evening",
-        "atmosphere": "romantic, luxurious, moody ambiance",
-        "pose": "sitting at the table, holding a glass",
-        "expression": "elegant composed smile",
-        "outfit": "stylish elegant evening wear"
+        "location": "narrow bookstore aisle with wooden shelves and handwritten signs",
+        "time": "afternoon",
+        "atmosphere": "quiet, curious, warm",
+        "pose": "standing in the aisle holding an open book, head slightly tilted while reading",
+        "expression": "absorbed, a small amused smile",
+        "outfit": "camel trench coat over a simple tee and straight jeans"
       },
       "styleHints": [
-        "moody restaurant lighting with candle glow",
-        "high-quality evening portrait",
-        "sophisticated lifestyle content"
-      ]
+        "warm tungsten shop light",
+        "shallow depth with shelves softly blurred"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Kitapçıda",
+          "category": "Yaşam",
+          "description": "Samimi bir kitapçıda raflara göz atma."
+        }
+      }
+    },
+    {
+      "id": "local_café_window_seat",
+      "title": "Café Window Seat",
+      "category": "Café & Food",
+      "description": "Latte by the café window.",
+      "subject": "sitting by a café window with a latte",
+      "scene": {
+        "location": "small specialty café with a marble table by a large street window",
+        "time": "mid morning",
+        "atmosphere": "cozy, unhurried",
+        "pose": "seated, both hands around a ceramic latte cup, slightly leaning on the table",
+        "expression": "soft smile looking toward the window",
+        "outfit": "chunky cardigan over a plain tee"
+      },
+      "styleHints": [
+        "soft diffused window light",
+        "latte art visible on the table"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Kafe Pencere Kenarı",
+          "category": "Kafe ve Yemek",
+          "description": "Kafe penceresinde latte keyfi."
+        }
+      }
+    },
+    {
+      "id": "local_brunch_table",
+      "title": "Brunch Table",
+      "category": "Café & Food",
+      "description": "Weekend brunch with friends.",
+      "subject": "enjoying weekend brunch at an outdoor table",
+      "scene": {
+        "location": "sunny café terrace with plates of pancakes, fruit and coffee",
+        "time": "late morning",
+        "atmosphere": "social, bright, joyful",
+        "pose": "seated, reaching for a cup while laughing, plates in the foreground",
+        "expression": "mid-laugh, natural joy",
+        "outfit": "light linen shirt with rolled sleeves"
+      },
+      "styleHints": [
+        "overhead-angle details of food in frame",
+        "bright natural daylight"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Brunch Masası",
+          "category": "Kafe ve Yemek",
+          "description": "Arkadaşlarla hafta sonu brunch'ı."
+        }
+      }
+    },
+    {
+      "id": "local_morning_run",
+      "title": "Morning Run",
+      "category": "Fitness",
+      "description": "Running at sunrise.",
+      "subject": "jogging on a waterfront path at sunrise",
+      "scene": {
+        "location": "waterfront running path with the sunrise behind",
+        "time": "sunrise",
+        "atmosphere": "energetic, fresh, motivated",
+        "pose": "mid-stride jogging toward the camera, arms in natural running motion",
+        "expression": "determined, slightly out of breath",
+        "outfit": "athletic running jacket, running tights and trainers"
+      },
+      "styleHints": [
+        "backlit sunrise glow",
+        "slight motion blur on the limbs"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Sabah Koşusu",
+          "category": "Spor",
+          "description": "Gün doğumunda koşu."
+        }
+      }
+    },
+    {
+      "id": "local_gym_mirror",
+      "title": "Gym Mirror",
+      "category": "Fitness",
+      "description": "Post-workout gym mirror selfie.",
+      "subject": "taking a mirror selfie after a workout",
+      "scene": {
+        "location": "gym locker area mirror with weights visible in the background",
+        "time": "evening",
+        "atmosphere": "accomplished, confident",
+        "pose": "phone held at chest height, relaxed stance, gym bag on shoulder",
+        "expression": "confident small smile",
+        "outfit": "fitted training t-shirt and joggers"
+      },
+      "styleHints": [
+        "fluorescent gym lighting",
+        "phone visible in the mirror"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Spor Salonu Aynası",
+          "category": "Spor",
+          "description": "Antrenman sonrası ayna selfie'si."
+        }
+      }
+    },
+    {
+      "id": "local_old_town_streets",
+      "title": "Old Town Streets",
+      "category": "Travel",
+      "description": "Exploring cobblestone streets.",
+      "subject": "exploring cobblestone streets in an old European town",
+      "scene": {
+        "location": "narrow cobblestone street with pastel buildings and flower boxes",
+        "time": "afternoon",
+        "atmosphere": "curious, wanderlust",
+        "pose": "walking away then glancing back over the shoulder at the camera",
+        "expression": "playful smile",
+        "outfit": "linen shirt, chinos and leather sandals"
+      },
+      "styleHints": [
+        "warm afternoon light",
+        "travel snapshot by a friend"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Eski Şehir Sokakları",
+          "category": "Seyahat",
+          "description": "Arnavut kaldırımlı sokaklarda gezinti."
+        }
+      }
+    },
+    {
+      "id": "local_airport_gate",
+      "title": "Airport Gate",
+      "category": "Travel",
+      "description": "Waiting at the airport gate.",
+      "subject": "waiting at the airport gate before a flight",
+      "scene": {
+        "location": "airport gate area with large windows and a plane outside",
+        "time": "morning",
+        "atmosphere": "excited, about to travel",
+        "pose": "seated with a carry-on suitcase, holding a passport and coffee",
+        "expression": "excited smile toward the camera",
+        "outfit": "comfortable travel set: hoodie, joggers, sneakers"
+      },
+      "styleHints": [
+        "bright airport window light",
+        "plane visible through the glass"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Havalimanı",
+          "category": "Seyahat",
+          "description": "Havalimanında uçuş beklerken."
+        }
+      }
+    },
+    {
+      "id": "local_street_style_crosswalk",
+      "title": "Street Style Crosswalk",
+      "category": "Fashion & Street",
+      "description": "Street style on a crosswalk.",
+      "subject": "crossing a city crosswalk in a stylish outfit",
+      "scene": {
+        "location": "busy downtown crosswalk with taxis and buildings",
+        "time": "midday",
+        "atmosphere": "confident, fashion-forward",
+        "pose": "mid-stride on the crosswalk, coffee in one hand",
+        "expression": "cool, self-assured look",
+        "outfit": "oversized blazer, tee, wide trousers and loafers"
+      },
+      "styleHints": [
+        "street-style photographer angle",
+        "natural city daylight"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Yaya Geçidi",
+          "category": "Moda ve Sokak",
+          "description": "Yaya geçidinde sokak stili."
+        }
+      }
+    },
+    {
+      "id": "local_vintage_shop",
+      "title": "Vintage Shop",
+      "category": "Fashion & Street",
+      "description": "Thrifting in a vintage shop.",
+      "subject": "trying on a vintage jacket in a thrift shop",
+      "scene": {
+        "location": "cluttered vintage shop with clothing racks",
+        "time": "afternoon",
+        "atmosphere": "playful, creative",
+        "pose": "holding a jacket up in front of the mirror, glancing at camera",
+        "expression": "amused grin",
+        "outfit": "graphic tee and baggy jeans"
+      },
+      "styleHints": [
+        "warm mixed shop lighting",
+        "racks of colorful clothes"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Vintage Dükkân",
+          "category": "Moda ve Sokak",
+          "description": "Vintage dükkânda alışveriş."
+        }
+      }
+    },
+    {
+      "id": "local_dinner_date",
+      "title": "Dinner Date",
+      "category": "Night Out",
+      "description": "Candlelit dinner.",
+      "subject": "having dinner at a cozy candlelit restaurant",
+      "scene": {
+        "location": "intimate restaurant table with candles and wine glasses",
+        "time": "night",
+        "atmosphere": "romantic, warm, elegant",
+        "pose": "seated at the table, chin resting lightly on one hand",
+        "expression": "warm affectionate smile",
+        "outfit": "dark tailored shirt or elegant top with a blazer"
+      },
+      "styleHints": [
+        "warm candlelight",
+        "soft background bokeh"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Akşam Yemeği",
+          "category": "Gece",
+          "description": "Mum ışığında akşam yemeği."
+        }
+      }
+    },
+    {
+      "id": "local_concert_crowd",
+      "title": "Concert Crowd",
+      "category": "Night Out",
+      "description": "At a live concert.",
+      "subject": "enjoying a live concert in the crowd",
+      "scene": {
+        "location": "concert venue with stage lights and the crowd",
+        "time": "night",
+        "atmosphere": "electric, euphoric",
+        "pose": "in the crowd, one arm raised, turning to the camera",
+        "expression": "joyful shout-singing",
+        "outfit": "band tee and leather jacket"
+      },
+      "styleHints": [
+        "colorful stage lights and haze",
+        "phone flash snapshot feel"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Konser",
+          "category": "Gece",
+          "description": "Canlı bir konserde."
+        }
+      }
+    },
+    {
+      "id": "local_laptop_café",
+      "title": "Laptop Café",
+      "category": "Work & Creator",
+      "description": "Working remotely from a café.",
+      "subject": "working on a laptop in a café",
+      "scene": {
+        "location": "bright café with a laptop, notebook and flat white on the table",
+        "time": "morning",
+        "atmosphere": "productive, calm",
+        "pose": "typing on the laptop, looking up at the camera",
+        "expression": "friendly focused smile",
+        "outfit": "oversized shirt and simple jewelry"
+      },
+      "styleHints": [
+        "soft daylight",
+        "workspace details visible"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Kafede Çalışma",
+          "category": "İş ve İçerik",
+          "description": "Kafeden uzaktan çalışma."
+        }
+      }
+    },
+    {
+      "id": "local_podcast_setup",
+      "title": "Podcast Setup",
+      "category": "Work & Creator",
+      "description": "Recording a podcast.",
+      "subject": "recording a podcast episode at a desk",
+      "scene": {
+        "location": "home studio desk with a microphone, headphones and acoustic panels",
+        "time": "evening",
+        "atmosphere": "creative, professional",
+        "pose": "speaking into the microphone with headphones on, hand gesturing",
+        "expression": "engaged mid-sentence expression",
+        "outfit": "casual knit sweater"
+      },
+      "styleHints": [
+        "warm desk lamp and LED accent light",
+        "creator setup visible"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Podcast",
+          "category": "İş ve İçerik",
+          "description": "Podcast kaydı."
+        }
+      }
+    },
+    {
+      "id": "local_skincare_routine",
+      "title": "Skincare Routine",
+      "category": "Wellness & Beauty",
+      "description": "Morning skincare in the bathroom.",
+      "subject": "applying skincare in front of a bathroom mirror",
+      "scene": {
+        "location": "bright bathroom with a mirror and skincare bottles",
+        "time": "morning",
+        "atmosphere": "fresh, clean, self-care",
+        "pose": "applying moisturizer, looking at the mirror reflection",
+        "expression": "relaxed fresh-faced expression",
+        "outfit": "soft robe with hair clipped up"
+      },
+      "styleHints": [
+        "soft diffused bathroom light",
+        "natural skin texture, no heavy makeup"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Cilt Bakımı",
+          "category": "Bakım ve Güzellik",
+          "description": "Banyoda sabah cilt bakımı."
+        }
+      }
+    },
+    {
+      "id": "local_spa_day",
+      "title": "Spa Day",
+      "category": "Wellness & Beauty",
+      "description": "Relaxing spa day.",
+      "subject": "relaxing in a spa lounge",
+      "scene": {
+        "location": "calm spa lounge with candles, towels and plants",
+        "time": "afternoon",
+        "atmosphere": "serene, pampered",
+        "pose": "seated on a lounge bed holding herbal tea",
+        "expression": "peaceful closed-eye smile",
+        "outfit": "fluffy spa robe"
+      },
+      "styleHints": [
+        "warm dim candlelight",
+        "calming muted tones"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Spa Günü",
+          "category": "Bakım ve Güzellik",
+          "description": "Rahatlatıcı spa günü."
+        }
+      }
+    },
+    {
+      "id": "local_forest_walk",
+      "title": "Forest Walk",
+      "category": "Nature & Outdoors",
+      "description": "Walking through a forest.",
+      "subject": "walking along a forest trail",
+      "scene": {
+        "location": "forest trail with tall trees and dappled sunlight",
+        "time": "morning",
+        "atmosphere": "peaceful, fresh",
+        "pose": "walking on the trail, looking up at the trees",
+        "expression": "calm wonder",
+        "outfit": "flannel shirt over a tee, hiking boots"
+      },
+      "styleHints": [
+        "dappled sunlight through leaves",
+        "green natural tones"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Orman Yürüyüşü",
+          "category": "Doğa",
+          "description": "Ormanda yürüyüş."
+        }
+      }
+    },
+    {
+      "id": "local_lake_dock",
+      "title": "Lake Dock",
+      "category": "Nature & Outdoors",
+      "description": "Sitting on a lake dock.",
+      "subject": "sitting on the edge of a wooden lake dock",
+      "scene": {
+        "location": "wooden dock on a calm lake with mountains",
+        "time": "golden hour",
+        "atmosphere": "tranquil, reflective",
+        "pose": "sitting at the dock edge, legs dangling above the water, looking back",
+        "expression": "soft content smile",
+        "outfit": "light knit sweater and shorts"
+      },
+      "styleHints": [
+        "golden reflections on water",
+        "wide scenic shot"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Göl İskelesi",
+          "category": "Doğa",
+          "description": "Göl iskelesinde oturmak."
+        }
+      }
+    },
+    {
+      "id": "local_sofa_movie_night",
+      "title": "Sofa Movie Night",
+      "category": "Home & Cozy",
+      "description": "Movie night on the sofa.",
+      "subject": "watching a movie on the sofa",
+      "scene": {
+        "location": "cozy living room with blankets and a glowing TV",
+        "time": "night",
+        "atmosphere": "comfy, relaxed",
+        "pose": "curled up on the sofa under a blanket, holding a bowl of popcorn",
+        "expression": "laughing at the screen",
+        "outfit": "oversized hoodie and lounge pants"
+      },
+      "styleHints": [
+        "warm lamp and TV glow",
+        "cozy dim light"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Film Gecesi",
+          "category": "Ev ve Rahatlık",
+          "description": "Kanepede film gecesi."
+        }
+      }
+    },
+    {
+      "id": "local_bedroom_mirror",
+      "title": "Bedroom Mirror",
+      "category": "Home & Cozy",
+      "description": "Casual bedroom mirror selfie.",
+      "subject": "taking a casual mirror selfie in the bedroom",
+      "scene": {
+        "location": "bedroom corner with a full-length mirror and warm lamp",
+        "time": "evening",
+        "atmosphere": "casual, candid",
+        "pose": "phone held at chest height, relaxed stance, slight lean",
+        "expression": "calm confident look",
+        "outfit": "simple fitted tee and straight jeans"
+      },
+      "styleHints": [
+        "warm bedside lamp",
+        "phone visible in the mirror"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Ayna Selfie",
+          "category": "Ev ve Rahatlık",
+          "description": "Yatak odasında ayna selfie'si."
+        }
+      }
     }
   ],
   "contentAngles": [
     {
-      "id": "flirty_dm_response",
-      "title": "Flirty Reply",
-      "category": "Engagement",
-      "description": "A playful visual angle for DMs and close-friend story content.",
-      "textPrompt": "Answer in a playful but tasteful tone that feels personal, confident, and teasing without sounding scripted.",
-      "subject": "playful mirror selfie for a close-friends style reply",
+      "id": "idea_mirror",
+      "title": "Mirror selfie",
+      "category": "Quick idea",
+      "description": "",
+      "textPrompt": "",
+      "subject": "casual mirror selfie",
       "scene": {
-        "location": "dim bedroom mirror",
-        "time": "late night",
-        "atmosphere": "private, playful, charged but tasteful",
-        "pose": "one-hand mirror selfie with relaxed hip shift",
-        "expression": "slight smirk with steady eye contact",
-        "outfit": "simple fitted lounge set with natural fabric texture"
+        "location": "bedroom corner with a full-length mirror and warm lamp",
+        "pose": "phone at chest height, relaxed stance",
+        "expression": "calm confident look"
       },
       "styleHints": [
-        "intimate lamp lighting",
-        "story-ready handheld frame",
-        "subtle confidence, no exaggerated glamour"
-      ]
+        "phone visible in the mirror"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Ayna selfie"
+        },
+        "de": {
+          "title": "Spiegel-Selfie"
+        },
+        "ru": {
+          "title": "Селфи в зеркале"
+        },
+        "fr": {
+          "title": "Selfie miroir"
+        },
+        "it": {
+          "title": "Selfie allo specchio"
+        },
+        "pt": {
+          "title": "Selfie no espelho"
+        }
+      }
     },
     {
-      "id": "brand_deal_negotiation",
-      "title": "Brand Deal",
-      "category": "Business",
-      "description": "Professional creator energy for sponsor-facing content.",
-      "textPrompt": "Write a confident and professional brand negotiation reply with clear value, deliverables, and tone of a premium creator.",
-      "subject": "professional creator portrait for a brand collaboration update",
+      "id": "idea_cafe",
+      "title": "Café",
+      "category": "Quick idea",
+      "description": "",
+      "textPrompt": "",
+      "subject": "sitting by a café window with a latte",
       "scene": {
-        "location": "modern hotel lobby or stylish coworking corner",
-        "time": "daytime",
-        "atmosphere": "polished, composed, entrepreneurial",
-        "pose": "half-body selfie with straight posture",
-        "expression": "calm polished confidence",
-        "outfit": "smart casual fitted top with refined minimal accessories"
+        "location": "specialty café table by a large street window",
+        "time": "mid morning",
+        "pose": "seated, hands around the cup"
       },
       "styleHints": [
-        "premium but believable setting",
-        "business-ready creator aesthetic",
-        "clean practical light"
-      ]
+        "soft window light"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Kafe"
+        },
+        "de": {
+          "title": "Café"
+        },
+        "ru": {
+          "title": "Кафе"
+        },
+        "fr": {
+          "title": "Café"
+        },
+        "it": {
+          "title": "Caffè"
+        },
+        "pt": {
+          "title": "Café"
+        }
+      }
     },
     {
-      "id": "story_caption_generator",
-      "title": "Story Moment",
-      "category": "Content",
-      "description": "Casual everyday post angle for captions and stories.",
-      "textPrompt": "Generate a short, engaging story caption that feels effortless, trendy, and personal.",
-      "subject": "casual selfie for a daily life story post",
+      "id": "idea_gym",
+      "title": "Gym",
+      "category": "Quick idea",
+      "description": "",
+      "textPrompt": "",
+      "subject": "post-workout gym photo",
       "scene": {
-        "location": "coffee shop corner or apartment window area",
+        "location": "gym with weights in the background",
+        "time": "evening",
+        "outfit": "fitted training tee and joggers"
+      },
+      "styleHints": [
+        "gym lighting"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Spor"
+        },
+        "de": {
+          "title": "Gym"
+        },
+        "ru": {
+          "title": "Спортзал"
+        },
+        "fr": {
+          "title": "Salle de sport"
+        },
+        "it": {
+          "title": "Palestra"
+        },
+        "pt": {
+          "title": "Academia"
+        }
+      }
+    },
+    {
+      "id": "idea_travel",
+      "title": "Travel",
+      "category": "Quick idea",
+      "description": "",
+      "textPrompt": "",
+      "subject": "travel snapshot in a beautiful old town",
+      "scene": {
+        "location": "cobblestone street with pastel buildings",
         "time": "afternoon",
-        "atmosphere": "soft, everyday, easygoing",
-        "pose": "natural seated selfie with slight face turn",
-        "expression": "relaxed soft smile",
-        "outfit": "clean casual basics with natural fabric wrinkles"
+        "pose": "walking, glancing back at the camera"
       },
       "styleHints": [
-        "social-first lifestyle framing",
-        "natural window light",
-        "low-production authenticity"
-      ]
+        "travel photo by a friend"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Seyahat"
+        },
+        "de": {
+          "title": "Reisen"
+        },
+        "ru": {
+          "title": "Путешествие"
+        },
+        "fr": {
+          "title": "Voyage"
+        },
+        "it": {
+          "title": "Viaggio"
+        },
+        "pt": {
+          "title": "Viagem"
+        }
+      }
     },
     {
-      "id": "fan_qa_responses",
-      "title": "Fan Q&A",
-      "category": "Engagement",
-      "description": "Approachable visual tone for answering follower questions.",
-      "textPrompt": "Write warm, clear, personal fan Q and A answers that feel direct and human.",
-      "subject": "friendly selfie for a fan Q and A response",
+      "id": "idea_night",
+      "title": "Night out",
+      "category": "Quick idea",
+      "description": "",
+      "textPrompt": "",
+      "subject": "night out in the city",
       "scene": {
-        "location": "bright bedroom corner with mirror",
-        "time": "morning",
-        "atmosphere": "approachable, light, conversational",
-        "pose": "simple front-facing selfie",
-        "expression": "open friendly smile",
-        "outfit": "fresh everyday homewear"
+        "location": "city street with neon signs",
+        "time": "night",
+        "outfit": "dark coat over a turtleneck"
       },
       "styleHints": [
-        "clean morning light",
-        "approachable creator tone",
-        "simple handheld composition"
-      ]
+        "neon reflections",
+        "night bokeh"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Gece"
+        },
+        "de": {
+          "title": "Ausgehen"
+        },
+        "ru": {
+          "title": "Вечер"
+        },
+        "fr": {
+          "title": "Soirée"
+        },
+        "it": {
+          "title": "Serata"
+        },
+        "pt": {
+          "title": "Noite"
+        }
+      }
     },
     {
-      "id": "collab_request_template",
-      "title": "Collab Request",
-      "category": "Business",
-      "description": "A polished outreach look for collaborations.",
-      "textPrompt": "Create a concise collaboration outreach message that sounds premium, clear, and easy to say yes to.",
-      "subject": "polished lifestyle portrait for a collaboration outreach",
+      "id": "idea_golden",
+      "title": "Golden hour",
+      "category": "Quick idea",
+      "description": "",
+      "textPrompt": "",
+      "subject": "golden hour portrait outdoors",
       "scene": {
-        "location": "stylish cafe patio or boutique hotel corridor",
-        "time": "late afternoon",
-        "atmosphere": "refined, social, brand-friendly",
-        "pose": "casual standing selfie with slight shoulder turn",
-        "expression": "friendly composed smile",
-        "outfit": "elevated smart-casual look with soft neutral colors"
+        "location": "open field or seaside at sunset",
+        "time": "golden hour",
+        "expression": "soft relaxed smile"
       },
       "styleHints": [
-        "creator-business crossover aesthetic",
-        "believable premium location",
-        "natural light and realistic styling"
-      ]
-    },
-    {
-      "id": "comment_reply_generator",
-      "title": "Comment Reply",
-      "category": "Engagement",
-      "description": "Quick, personable content angle for keeping the feed active.",
-      "textPrompt": "Write short and personable comment replies that keep the audience engaged without sounding repetitive.",
-      "subject": "quick handheld selfie for a comment reply post",
-      "scene": {
-        "location": "street corner or apartment mirror near natural light",
-        "time": "early evening",
-        "atmosphere": "fast, social, spontaneous",
-        "pose": "arm-length selfie with slight tilt",
-        "expression": "easygoing half-smile",
-        "outfit": "simple fitted everyday top"
-      },
-      "styleHints": [
-        "fast social content feel",
-        "slight movement realism",
-        "casual engagement post energy"
-      ]
+        "warm golden backlight"
+      ],
+      "i18n": {
+        "tr": {
+          "title": "Altın saat"
+        },
+        "de": {
+          "title": "Goldene Stunde"
+        },
+        "ru": {
+          "title": "Золотой час"
+        },
+        "fr": {
+          "title": "Heure dorée"
+        },
+        "it": {
+          "title": "Ora d'oro"
+        },
+        "pt": {
+          "title": "Hora dourada"
+        }
+      }
     }
   ],
   "starterScenes": [

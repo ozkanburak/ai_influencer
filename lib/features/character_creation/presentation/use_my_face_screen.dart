@@ -1,3 +1,4 @@
+import '../../../core/widgets/gradient_button.dart';
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
@@ -661,7 +662,7 @@ class _UseMyFaceScreenState extends ConsumerState<UseMyFaceScreen> {
               const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,
-                child: CupertinoButton.filled(
+                child: GradientFilledButton(
                   onPressed: _isSaving ? null : _continueWithMyFace,
                   child: Text(
                     _isSaving ? 'Saving...' : 'Use This Face',

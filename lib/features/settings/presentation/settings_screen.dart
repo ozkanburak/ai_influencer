@@ -308,6 +308,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  // ─────────────────────────────────────────────
+  // UI (v1.1)
+  // ─────────────────────────────────────────────
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(appSettingsProvider);
@@ -317,339 +321,444 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       backgroundColor: AppConstants.background(context),
       child: SafeArea(
         bottom: false,
-        child: Column(
-          children: [
-            _buildTopBar(context),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildSectionLabel(context.tr('account')),
-                    _buildProCard(credits),
-                    const SizedBox(height: 8),
-                    _buildRevenueIdRow(),
-                    if (_isPro) ...[
-                      const SizedBox(height: 8),
-                      _SettingsCard(
-                        children: [
-                          _SettingsRow(
-                            icon: CupertinoIcons.bolt_fill,
-                            iconBackground: const Color(0xFF5A4A16),
-                            title: context.tr('buy_extra_credits'),
-                            subtitle: context.tr('get_more_credits_desc'),
-                            onTap: () => _showCreditPurchaseSheet(),
-                          ),
-                        ],
-                      ),
-                    ] else ...[
-                      const SizedBox(height: 12),
-                      _SettingsCard(
-                        children: [
-                          _SettingsRow(
-                            icon: CupertinoIcons.bolt_fill,
-                            iconBackground: const Color(0xFF5A4A16),
-                            title: context.tr('credits'),
-                            trailingText: credits.toString(),
-                            onTap: () => _showCreditPurchaseSheet(),
-                          ),
-                        ],
-                      ),
-                    ],
-                    if (_billingError != null) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        _billingError!,
-                        style: TextStyle(
-                          color: CupertinoColors.systemRed.withValues(
-                            alpha: 0.95,
-                          ),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 22),
-                    _buildSectionLabel(context.tr('app_settings')),
-                    _SettingsCard(
-                      children: [
-                        _SettingsRow(
-                          icon: CupertinoIcons.globe,
-                          iconBackground: const Color(0xFF11395C),
-                          title: context.tr('language'),
-                          trailingText: context.l10n.languageName(
-                            settings.languageCode,
-                          ),
-                          onTap: _pickLanguage,
-                        ),
-                        _SettingsRow(
-                          icon: settings.isDarkMode
-                              ? CupertinoIcons.moon_fill
-                              : CupertinoIcons.sun_max_fill,
-                          iconBackground: const Color(0xFF273246),
-                          title: settings.isDarkMode
-                              ? context.tr('dark_mode')
-                              : context.tr('light_mode'),
-                          trailing: CupertinoSwitch(
-                            value: settings.isDarkMode,
-                            activeTrackColor: AppConstants.primaryColor,
-                            onChanged: (value) => ref
-                                .read(appSettingsProvider.notifier)
-                                .setDarkMode(value),
-                          ),
-                        ),
-                        _SettingsRow(
-                          icon: CupertinoIcons.trash,
-                          iconBackground: CupertinoColors.systemRed.withValues(
-                            alpha: 0.2,
-                          ),
-                          title: context.tr('delete_all_characters'),
-                          titleColor: CupertinoColors.systemRed,
-                          iconColor: CupertinoColors.systemRed,
-                          trailing: const SizedBox.shrink(),
-                          onTap: _showDeleteAllCharactersDialog,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 22),
-                    _buildSectionLabel(context.tr('support')),
-                    _SettingsCard(
-                      children: [
-                        _SettingsRow(
-                          icon: CupertinoIcons.question_circle,
-                          iconBackground: const Color(0xFF113D33),
-                          title: context.tr('help_center'),
-                          onTap: () => _openUrl(
-                            'mailto:masyersoccer20@gmail.com?subject=InstaGen%20Support%20Request',
-                          ),
-                        ),
-                        _SettingsRow(
-                          icon: CupertinoIcons.arrow_clockwise,
-                          iconBackground: const Color(0xFF10344F),
-                          title: context.tr('restore_purchases'),
-                          onTap: _processingPurchase ? null : _restorePurchases,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 22),
-                    _buildSectionLabel(context.tr('legal')),
-                    _SettingsCard(
-                      children: [
-                        _SettingsRow(
-                          icon: CupertinoIcons.doc_text,
-                          iconBackground: const Color(0xFF242A3A),
-                          title: context.tr('privacy_policy'),
-                          trailing: const Icon(
-                            CupertinoIcons.arrow_up_right_square,
-                            color: CupertinoColors.systemGrey,
-                          ),
-                          onTap: () => _openUrl(
-                            'https://burakozkan.com/instagen_privacy.html',
-                          ),
-                        ),
-                        _SettingsRow(
-                          icon: CupertinoIcons.doc_text_fill,
-                          iconBackground: const Color(0xFF273246),
-                          title: context.tr('terms_of_use'),
-                          trailing: const Icon(
-                            CupertinoIcons.arrow_up_right_square,
-                            color: CupertinoColors.systemGrey,
-                          ),
-                          onTap: () => _openUrl(
-                            'https://burakozkan.com/instagen_terms.html',
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 40),
-                        child: Text(
-                          context.tr('ai_disclaimer'),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppConstants.textTertiary(context),
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 48),
-                  ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.tr('settings'),
+                style: TextStyle(
+                  color: AppConstants.textPrimary(context),
+                  fontSize: 32,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.8,
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTopBar(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
-      child: Center(
-        child: Text(
-          context.tr('settings'),
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppConstants.textPrimary(context),
-            fontSize: 36,
-            fontWeight: FontWeight.w700,
+              const SizedBox(height: 16),
+              _buildMembershipCard(credits),
+              if (_billingError != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _billingError!,
+                  style: const TextStyle(
+                    color: CupertinoColors.systemRed,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 28),
+              _SettingsSection(
+                title: context.tr('app_settings'),
+                children: [
+                  _SettingsRow(
+                    icon: CupertinoIcons.globe,
+                    iconBackground: const Color(0xFF0A84FF),
+                    title: context.tr('language'),
+                    trailingText: context.l10n.languageName(
+                      settings.languageCode,
+                    ),
+                    onTap: _pickLanguage,
+                  ),
+                  _SettingsRow(
+                    icon: settings.isDarkMode
+                        ? CupertinoIcons.moon_fill
+                        : CupertinoIcons.sun_max_fill,
+                    iconBackground: const Color(0xFF5E5CE6),
+                    title: settings.isDarkMode
+                        ? context.tr('dark_mode')
+                        : context.tr('light_mode'),
+                    trailing: CupertinoSwitch(
+                      value: settings.isDarkMode,
+                      activeTrackColor: AppConstants.primaryColor,
+                      onChanged: (value) => ref
+                          .read(appSettingsProvider.notifier)
+                          .setDarkMode(value),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              _SettingsSection(
+                title: context.tr('support'),
+                children: [
+                  _SettingsRow(
+                    icon: CupertinoIcons.chat_bubble_2_fill,
+                    iconBackground: const Color(0xFF30D158),
+                    title: context.tr('help_center'),
+                    onTap: () => _openUrl(
+                      'mailto:masyersoccer20@gmail.com?subject=InstaGen%20Support%20Request',
+                    ),
+                  ),
+                  _SettingsRow(
+                    icon: CupertinoIcons.arrow_clockwise,
+                    iconBackground: const Color(0xFFFF9F0A),
+                    title: context.tr('restore_purchases'),
+                    trailing: _processingPurchase
+                        ? const CupertinoActivityIndicator()
+                        : null,
+                    onTap: _processingPurchase ? null : _restorePurchases,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              _SettingsSection(
+                title: context.tr('legal'),
+                children: [
+                  _SettingsRow(
+                    icon: CupertinoIcons.lock_shield_fill,
+                    iconBackground: const Color(0xFF8E8E93),
+                    title: context.tr('privacy_policy'),
+                    external: true,
+                    onTap: () => _openUrl(
+                      'https://burakozkan.com/instagen_privacy.html',
+                    ),
+                  ),
+                  _SettingsRow(
+                    icon: CupertinoIcons.doc_text_fill,
+                    iconBackground: const Color(0xFF8E8E93),
+                    title: context.tr('terms_of_use'),
+                    external: true,
+                    onTap: () => _openUrl(
+                      'https://burakozkan.com/instagen_terms.html',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              _SettingsSection(
+                children: [
+                  _SettingsRow(
+                    icon: CupertinoIcons.trash_fill,
+                    iconBackground: const Color(0xFFFF453A),
+                    title: context.tr('delete_all_characters'),
+                    titleColor: CupertinoColors.systemRed,
+                    trailing: const SizedBox.shrink(),
+                    onTap: _showDeleteAllCharactersDialog,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 32),
+              _buildFooter(),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildSectionLabel(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        text.toUpperCase(),
-        style: TextStyle(
-          color: AppConstants.sectionLabel(context),
-          letterSpacing: 1.8,
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProCard(int credits) {
+  Widget _buildMembershipCard(int credits) {
     String? sinceDate;
     if (_isPro) {
       final active = _customerInfo?.entitlements.active;
       if (active != null && active.isNotEmpty) {
-        final entry = active.values.first;
-        final purchaseDate = entry.originalPurchaseDate;
-        final d = DateTime.tryParse(purchaseDate);
+        final d = DateTime.tryParse(active.values.first.originalPurchaseDate);
         if (d != null) {
-          sinceDate = 'Since ${d.day}/${d.month}/${d.year}';
+          sinceDate =
+              '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
         }
       }
     }
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppConstants.surface(context),
-            AppConstants.elevatedSurface(context),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppConstants.border(context)),
-        boxShadow: AppConstants.cardShadow(context),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: AppConstants.resolve(
-                context,
-                AppConstants.warningSurfaceColor,
-              ),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: const Icon(
-              CupertinoIcons.star_fill,
-              color: Color(0xFFF7C84A),
-            ),
+        gradient: AppConstants.accentGradient,
+        borderRadius: BorderRadius.circular(AppConstants.radiusL),
+        boxShadow: [
+          BoxShadow(
+            color: AppConstants.primaryColor.withValues(alpha: 0.30),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: CupertinoColors.white.withValues(alpha: 0.22),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _isPro
+                          ? CupertinoIcons.checkmark_seal_fill
+                          : CupertinoIcons.star_fill,
+                      color: CupertinoColors.white,
+                      size: 13,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      _isPro ? context.tr('pro_active') : context.tr('get_pro'),
+                      style: const TextStyle(
+                        color: CupertinoColors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              if (sinceDate != null)
                 Text(
-                  _isPro ? context.tr('pro_active') : context.tr('get_pro'),
+                  sinceDate,
                   style: TextStyle(
-                    color: AppConstants.textPrimary(context),
-                    fontSize: 20, // Reduced from 24
+                    color: CupertinoColors.white.withValues(alpha: 0.8),
+                    fontSize: 13,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '$credits',
+                style: const TextStyle(
+                  color: CupertinoColors.white,
+                  fontSize: 44,
+                  height: 1,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1.5,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: Text(
+                  context.tr('credits_remaining'),
+                  style: TextStyle(
+                    color: CupertinoColors.white.withValues(alpha: 0.85),
+                    fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  _isPro
-                      ? '$credits ${context.tr('credits_remaining')}'
-                      : context.tr('unlock_unlimited'),
-                  style: TextStyle(
-                    color: _isPro
-                        ? AppConstants.primaryColor
-                        : AppConstants.textSecondary(context),
-                    fontSize: 15,
+              ),
+            ],
+          ),
+          if (!_isPro) ...[
+            const SizedBox(height: 6),
+            Text(
+              context.tr('unlock_unlimited'),
+              style: TextStyle(
+                color: CupertinoColors.white.withValues(alpha: 0.85),
+                fontSize: 14,
+              ),
+            ),
+          ],
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: _cardButton(
+                  label: _isPro
+                      ? context.tr('buy_extra_credits')
+                      : context.tr('upgrade'),
+                  icon: _isPro
+                      ? CupertinoIcons.bolt_fill
+                      : CupertinoIcons.sparkles,
+                  filled: true,
+                  loading: _loadingBilling && !_isPro,
+                  onTap: _processingPurchase
+                      ? null
+                      : _isPro
+                      ? _showCreditPurchaseSheet
+                      : _upgradeToPro,
+                ),
+              ),
+              if (!_isPro) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _cardButton(
+                    label: context.tr('buy_credits'),
+                    icon: CupertinoIcons.bolt_fill,
+                    filled: false,
+                    onTap: _processingPurchase
+                        ? null
+                        : _showCreditPurchaseSheet,
                   ),
                 ),
               ],
-            ),
+            ],
           ),
-          if (_isPro && sinceDate != null)
-            Text(
-              sinceDate,
-              style: TextStyle(
-                color: AppConstants.textSecondary(context),
-                fontSize: 13,
-              ),
-            )
-          else
-            CupertinoButton(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              color: AppConstants.primaryColor,
-              borderRadius: BorderRadius.circular(14),
-              onPressed: _processingPurchase ? null : _upgradeToPro,
-              child: _loadingBilling
-                  ? const CupertinoActivityIndicator()
-                  : Text(
-                      context.tr('upgrade'),
-                      style: const TextStyle(
-                        color: CupertinoColors.white,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-            ),
         ],
       ),
     );
   }
 
-  Widget _buildRevenueIdRow() {
-    return Row(
-      children: [
-        const Icon(
-          CupertinoIcons.person_crop_circle,
-          color: CupertinoColors.systemGrey,
-          size: 18,
+  Widget _cardButton({
+    required String label,
+    required IconData icon,
+    required bool filled,
+    required VoidCallback? onTap,
+    bool loading = false,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 46,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: filled
+              ? CupertinoColors.white
+              : CupertinoColors.white.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(23),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            'ID: $_appUserId',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: AppConstants.textTertiary(context),
-              fontSize: 13,
+        child: loading
+            ? const CupertinoActivityIndicator()
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    icon,
+                    size: 15,
+                    color: filled
+                        ? AppConstants.primaryColor
+                        : CupertinoColors.white,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: filled
+                            ? AppConstants.primaryColor
+                            : CupertinoColors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _buildFooter() {
+    return Center(
+      child: Column(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(44 * 0.2237),
+            child: Image.asset(
+              'assets/images/app_logo.png',
+              width: 44,
+              height: 44,
             ),
           ),
-        ),
-        CupertinoButton(
-          minimumSize: Size.zero,
-          padding: const EdgeInsets.all(6),
-          onPressed: _copyUserId,
-          child: Icon(
-            CupertinoIcons.doc_on_doc,
-            color: AppConstants.textTertiary(context),
-            size: 18,
+          const SizedBox(height: 8),
+          Text(
+            'InstaGen',
+            style: TextStyle(
+              color: AppConstants.textSecondary(context),
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          GestureDetector(
+            onTap: _copyUserId,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    'ID: $_appUserId',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppConstants.textTertiary(context),
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  CupertinoIcons.doc_on_doc,
+                  size: 12,
+                  color: AppConstants.textTertiary(context),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              context.tr('ai_disclaimer'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppConstants.textTertiary(context),
+                fontSize: 12,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsSection extends StatelessWidget {
+  const _SettingsSection({this.title, required this.children});
+
+  final String? title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (title != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text(
+              title!.toUpperCase(),
+              style: TextStyle(
+                color: AppConstants.sectionLabel(context),
+                letterSpacing: 0.8,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppConstants.radiusM),
+          child: ColoredBox(
+            color: AppConstants.surface(context),
+            child: Column(
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  children[i],
+                  if (i != children.length - 1)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 60),
+                      child: Container(
+                        height: 0.5,
+                        color: AppConstants.border(context),
+                      ),
+                    ),
+                ],
+              ],
+            ),
           ),
         ),
       ],
@@ -657,59 +766,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 }
 
-class _SettingsCard extends StatelessWidget {
-  const _SettingsCard({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppConstants.surface(context),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppConstants.border(context)),
-        boxShadow: AppConstants.cardShadow(context),
-      ),
-      child: Column(
-        children: [
-          for (var index = 0; index < children.length; index++) ...[
-            children[index],
-            if (index != children.length - 1)
-              Container(
-                height: 0.4,
-                margin: const EdgeInsets.only(left: 84),
-                color: AppConstants.border(context),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 class _SettingsRow extends StatelessWidget {
-  final IconData icon;
-  final Color iconBackground;
-  final String title;
-  final String? subtitle;
-  final String? trailingText;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-  final Color? titleColor;
-  final Color iconColor;
-
   const _SettingsRow({
     required this.icon,
     required this.iconBackground,
     required this.title,
-    this.subtitle,
     this.trailingText,
     this.trailing,
     this.onTap,
     this.titleColor,
-    this.iconColor = CupertinoColors.white,
+    this.external = false,
   });
+
+  final IconData icon;
+  final Color iconBackground;
+  final String title;
+  final String? trailingText;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final Color? titleColor;
+  final bool external;
 
   @override
   Widget build(BuildContext context) {
@@ -726,55 +802,45 @@ class _SettingsRow extends StatelessWidget {
                   fontSize: 15,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
             ],
-            const Icon(
-              CupertinoIcons.chevron_right,
-              color: CupertinoColors.systemGrey,
-              size: 18,
+            Icon(
+              external
+                  ? CupertinoIcons.arrow_up_right
+                  : CupertinoIcons.chevron_right,
+              color: AppConstants.textTertiary(context),
+              size: external ? 14 : 16,
             ),
           ],
         );
 
     return CupertinoButton(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+      minimumSize: const Size.fromHeight(54),
+      pressedOpacity: 0.6,
       onPressed: onTap,
       child: Row(
         children: [
           Container(
-            width: 52,
-            height: 52,
+            width: 32,
+            height: 32,
             decoration: BoxDecoration(
               color: iconBackground,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, color: iconColor),
+            child: Icon(icon, color: CupertinoColors.white, size: 18),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 14),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: titleColor ?? AppConstants.textPrimary(context),
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle!,
-                    style: TextStyle(
-                      color: AppConstants.textSecondary(context),
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ],
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: titleColor ?? AppConstants.textPrimary(context),
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
           trailingWidget,

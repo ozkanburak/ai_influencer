@@ -55,57 +55,138 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Native LaunchScreen ile aynı zemin ve aynı logo boyutu (120pt, ortada):
+    // açılış kesintisiz görünür, metin ve gösterge altta belirir.
     return CupertinoPageScaffold(
-      backgroundColor: AppConstants.background(context),
-      child: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(30),
-                  child: Image.asset(
-                    'assets/images/app_logo.png',
-                    width: 120,
-                    height: 120,
-                    fit: BoxFit.cover,
+      backgroundColor: AppConstants.immersiveBackground,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Logonun arkasında yumuşak ışıma
+          Center(
+            child: Container(
+            width: 280,
+            height: 280,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  AppConstants.primaryColor.withValues(alpha: 0.35),
+                  AppConstants.primaryColor.withValues(alpha: 0),
+                ],
+              ),
+            ),
+          ),
+          ),
+          Center(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(120 * 0.2237),
+              child: Image.asset(
+                'assets/images/app_logo.png',
+                width: 120,
+                height: 120,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+          Positioned(
+            left: 32,
+            right: 32,
+            bottom: 0,
+            child: SafeArea(
+              top: false,
+              minimum: const EdgeInsets.only(bottom: 56),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 600),
+                curve: Curves.easeOut,
+                builder: (context, t, child) => Opacity(
+                  opacity: t,
+                  child: Transform.translate(
+                    offset: Offset(0, 12 * (1 - t)),
+                    child: child,
                   ),
                 ),
-                const SizedBox(height: 28),
-                Text(
-                  context.tr('app_title'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    color: AppConstants.textPrimary(context),
-                    letterSpacing: -0.6,
-                    height: 1.0,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 280),
-                  child: Text(
-                    context.tr('your_empire_starts_here'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppConstants.textSecondary(context),
-                      fontSize: 16,
-                      fontWeight: FontWeight.w400,
-                      letterSpacing: 0.1,
-                      height: 1.35,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ShaderMask(
+                      blendMode: BlendMode.srcIn,
+                      shaderCallback: (rect) =>
+                          AppConstants.accentGradient.createShader(rect),
+                      child: const Text(
+                        'InstaGen',
+                        style: TextStyle(
+                          color: CupertinoColors.white,
+                          fontSize: 30,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -1,
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 6),
+                    Text(
+                      context.tr('your_empire_starts_here'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: CupertinoColors.white.withValues(alpha: 0.6),
+                        fontSize: 15,
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    const _SplashProgressBar(),
+                  ],
                 ),
-                const SizedBox(height: 42),
-                CupertinoActivityIndicator(
-                  radius: 16,
-                  color: AppConstants.textTertiary(context),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// İnce, sonsuz kayan gradyan ilerleme çubuğu.
+class _SplashProgressBar extends StatefulWidget {
+  const _SplashProgressBar();
+
+  @override
+  State<_SplashProgressBar> createState() => _SplashProgressBarState();
+}
+
+class _SplashProgressBarState extends State<_SplashProgressBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(2),
+      child: SizedBox(
+        width: 120,
+        height: 4,
+        child: ColoredBox(
+          color: CupertinoColors.white.withValues(alpha: 0.12),
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) => FractionallySizedBox(
+              widthFactor: 0.4,
+              alignment: Alignment(-1.6 + 3.2 * _controller.value, 0),
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: AppConstants.accentGradient,
                 ),
-              ],
+              ),
             ),
           ),
         ),

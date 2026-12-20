@@ -3,11 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/billing/credit_service.dart';
 import '../../../core/billing/revenuecat_service.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/widgets/gradient_button.dart';
 
 // ──────────────────────────────────────────────────────────────
 // Paywall Screen (Full-screen modal with tabs)
@@ -261,8 +263,30 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     }
   }
 
-  String _packagePrice(Package? package, String fallback) {
-    return package?.storeProduct.priceString ?? fallback;
+  String _packagePrice(Package? package) {
+    return package?.storeProduct.priceString ?? '—';
+  }
+
+  /// Aylık planın kredi başına haftalığa göre ne kadar ucuz olduğu (%).
+  int? _monthlySavingPercent(Package? monthly, Package? weekly) {
+    if (monthly == null || weekly == null) return null;
+    final m = monthly.storeProduct.price / _monthlyCredits;
+    final w = weekly.storeProduct.price / _weeklyCredits;
+    if (w <= 0 || m >= w) return null;
+    return ((1 - m / w) * 100).round();
+  }
+
+  static const int _monthlyCredits = 660;
+  static const int _weeklyCredits = 150;
+
+  /// En ucuz fotoğraf (Düşük kalite) kaç kredi.
+  static const int _cheapestPhotoCost = 15;
+
+  Future<void> _openLink(String url) async {
+    final uri = Uri.parse(url);
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
   }
 
   // ── Build ────────────────────────────────────────────────────
@@ -272,250 +296,226 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     final monthly = _monthlyPackage();
     final weekly = _weeklyPackage();
     final creditPacks = _creditPackages;
+    final saving = _monthlySavingPercent(monthly, weekly);
+    final size = MediaQuery.sizeOf(context);
+    final topInset = MediaQuery.paddingOf(context).top;
 
-    return CupertinoPageScaffold(
-      backgroundColor: AppConstants.background(context),
-      child: Column(
-        children: [
-          // Hero image
-          Expanded(
-            flex: 3,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ClipRRect(
-                  borderRadius: const BorderRadius.vertical(
-                    bottom: Radius.circular(28),
-                  ),
-                  child: Image.asset(
-                    'assets/images/onboarding_1.png',
-                    fit: BoxFit.cover,
-                  ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: CupertinoPageScaffold(
+        backgroundColor: AppConstants.immersiveBackground,
+        child: Stack(
+          children: [
+            // Üst görsel, koyu zemine yumuşak geçiş
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: size.height * 0.36,
+              child: ShaderMask(
+                shaderCallback: (rect) => const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [CupertinoColors.white, Color(0x00FFFFFF)],
+                  stops: [0.55, 1.0],
+                ).createShader(rect),
+                blendMode: BlendMode.dstIn,
+                child: Image.asset(
+                  'assets/images/onboarding_1.png',
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0, -0.4),
                 ),
-                Positioned(
-                  top: MediaQuery.of(context).padding.top + 8,
-                  right: 16,
-                  child: GestureDetector(
-                    onTap: _closePaywall,
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: CupertinoColors.black.withValues(alpha: 0.5),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        CupertinoIcons.clear_thick,
-                        color: CupertinoColors.white,
-                        size: 18,
-                      ),
+              ),
+            ),
+            Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      size.height * 0.36 - 96,
+                      20,
+                      16,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _proBadge(),
+                        const SizedBox(height: 10),
+                        Text(
+                          context.tr('pw_title'),
+                          style: const TextStyle(
+                            color: CupertinoColors.white,
+                            fontSize: 30,
+                            height: 1.12,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.8,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          context.tr('pw_subtitle'),
+                          style: TextStyle(
+                            color: CupertinoColors.white.withValues(
+                              alpha: 0.68,
+                            ),
+                            fontSize: 15.5,
+                            height: 1.35,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        _benefits(),
+                        const SizedBox(height: 22),
+                        _tabs(),
+                        const SizedBox(height: 14),
+                        if (_billingError != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Text(
+                              _billingError!,
+                              style: const TextStyle(
+                                color: CupertinoColors.systemRed,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        if (_tabIndex == 0) ...[
+                          _PlanCard(
+                            title: context.tr('monthly_plan'),
+                            price: _packagePrice(monthly),
+                            period: context.tr('month'),
+                            detail: context
+                                .tr('pw_plan_detail')
+                                .replaceAll('{credits}', '$_monthlyCredits')
+                                .replaceAll(
+                                  '{photos}',
+                                  '${_monthlyCredits ~/ _cheapestPhotoCost}',
+                                ),
+                            badge: saving != null
+                                ? context
+                                      .tr('pw_saving')
+                                      .replaceAll('{percent}', '$saving')
+                                : context.tr('best_value'),
+                            selected:
+                                monthly != null &&
+                                _selectedPackage?.identifier ==
+                                    monthly.identifier,
+                            onTap: monthly == null
+                                ? null
+                                : () =>
+                                      setState(() => _selectedPackage = monthly),
+                          ),
+                          const SizedBox(height: 10),
+                          _PlanCard(
+                            title: context.tr('weekly'),
+                            price: _packagePrice(weekly),
+                            period: context.tr('week'),
+                            detail: context
+                                .tr('pw_plan_detail')
+                                .replaceAll('{credits}', '$_weeklyCredits')
+                                .replaceAll(
+                                  '{photos}',
+                                  '${_weeklyCredits ~/ _cheapestPhotoCost}',
+                                ),
+                            selected:
+                                weekly != null &&
+                                _selectedPackage?.identifier ==
+                                    weekly.identifier,
+                            onTap: weekly == null
+                                ? null
+                                : () =>
+                                      setState(() => _selectedPackage = weekly),
+                          ),
+                        ] else ...[
+                          for (var i = 0; i < creditPacks.length; i++) ...[
+                            if (i > 0) const SizedBox(height: 10),
+                            _CreditCard(
+                              credits: _creditAmount(creditPacks[i]),
+                              price: creditPacks[i].storeProduct.priceString,
+                              photos:
+                                  _creditAmount(creditPacks[i]) ~/
+                                  _cheapestPhotoCost,
+                              highlight: i == creditPacks.length - 1,
+                              onTap: _processing
+                                  ? null
+                                  : () => _purchaseCreditPackage(
+                                      creditPacks[i],
+                                    ),
+                            ),
+                          ],
+                          if (creditPacks.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 24,
+                              ),
+                              child: Center(
+                                child: _loadingBilling
+                                    ? const CupertinoActivityIndicator(
+                                        color: CupertinoColors.white,
+                                      )
+                                    : Text(
+                                        context.tr('no_credit_packs'),
+                                        style: TextStyle(
+                                          color: CupertinoColors.white
+                                              .withValues(alpha: 0.6),
+                                        ),
+                                      ),
+                              ),
+                            ),
+                        ],
+                      ],
                     ),
                   ),
                 ),
+                _bottomBar(),
               ],
             ),
-          ),
-          // Bottom content
-          Expanded(
-            flex: 5,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-              child: Column(
-                children: [
-                  Text(
-                    context.tr('create_your_path'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: AppConstants.textPrimary(context),
-                      letterSpacing: -0.5,
-                    ),
+            // Kapat
+            Positioned(
+              top: topInset + 8,
+              right: 16,
+              child: GestureDetector(
+                onTap: _closePaywall,
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: CupertinoColors.black.withValues(alpha: 0.45),
+                    shape: BoxShape.circle,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    context.tr('paywall_desc'),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.3,
-                      color: AppConstants.textSecondary(context),
-                    ),
+                  child: const Icon(
+                    CupertinoIcons.xmark,
+                    color: CupertinoColors.white,
+                    size: 16,
                   ),
-                  const SizedBox(height: 16),
-                  _FeatureRow(
-                    icon: CupertinoIcons.wand_stars,
-                    text: context.tr('unlock_all_styles'),
-                  ),
-                  const SizedBox(height: 12),
-                  _FeatureRow(
-                    icon: CupertinoIcons.hare_fill,
-                    text: context.tr('fast_generation'),
-                  ),
-                  const SizedBox(height: 12),
-                  _FeatureRow(
-                    icon: CupertinoIcons.lock_shield_fill,
-                    text: context.tr('no_ads_and_watermarks'),
-                  ),
-                  const Spacer(flex: 2),
-                  // ── Segmented control ──
-                  SizedBox(
-                    width: double.infinity,
-                    child: CupertinoSlidingSegmentedControl<int>(
-                      groupValue: _tabIndex,
-                      backgroundColor:
-                          AppConstants.elevatedSurface(context),
-                      thumbColor: AppConstants.primaryColor,
-                      children: {
-                        0: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 6,
-                            horizontal: 8,
-                          ),
-                          child: Text(
-                            context.tr('subscriptions'),
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: _tabIndex == 0
-                                  ? CupertinoColors.white
-                                  : AppConstants.textSecondary(context),
-                            ),
-                          ),
-                        ),
-                        1: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 6,
-                            horizontal: 8,
-                          ),
-                          child: Text(
-                            context.tr('buy_credits'),
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: _tabIndex == 1
-                                  ? CupertinoColors.white
-                                  : AppConstants.textSecondary(context),
-                            ),
-                          ),
-                        ),
-                      },
-                      onValueChanged: (value) {
-                        if (value != null) setState(() => _tabIndex = value);
-                      },
-                    ),
-                  ),
-                  const Spacer(flex: 3),
-                  if (_billingError != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Text(
-                        _billingError!,
-                        style: TextStyle(
-                          color: CupertinoColors.systemRed
-                              .withValues(alpha: 0.92),
-                          fontSize: 11,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  // ── Tab content ──
-                  if (_tabIndex == 0) ...[
-                    _SubscriptionOption(
-                      title: context.tr('monthly_plan'),
-                      price: _packagePrice(monthly, '\$49.99'),
-                      description:
-                          '660 ${context.tr('credits')} / ${context.tr('month')}',
-                      tag: context.tr('best_value'),
-                      selected:
-                          _selectedPackage?.identifier == monthly?.identifier,
-                      onTap: monthly == null
-                          ? null
-                          : () => setState(() => _selectedPackage = monthly),
-                    ),
-                    const SizedBox(height: 8),
-                    _SubscriptionOption(
-                      title: context.tr('weekly'),
-                      price: _packagePrice(weekly, '\$9.99'),
-                      description:
-                          '150 ${context.tr('credits')} / ${context.tr('week')}',
-                      tag: null,
-                      selected: _selectedPackage?.identifier ==
-                          weekly?.identifier,
-                      onTap: weekly == null
-                          ? null
-                          : () => setState(
-                              () => _selectedPackage = weekly),
-                    ),
-                    const SizedBox(height: 12),
-                    _buildActionButton(
-                      label: context.tr('start_my_subscription'),
-                      onPressed: _loadingBilling || _processing
-                          ? null
-                          : _purchaseSelectedPackage,
-                    ),
-                  ] else ...[
-                    // Credits tab
-                    for (var i = 0; i < creditPacks.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 8),
-                      _CreditPackOption(
-                        credits: _creditAmount(creditPacks[i]),
-                        price: creditPacks[i].storeProduct.priceString,
-                        isBestValue: i == creditPacks.length - 1,
-                        onTap: _processing
-                            ? null
-                            : () => _purchaseCreditPackage(creditPacks[i]),
-                      ),
-                    ],
-                    if (creditPacks.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        child: Text(
-                          _loadingBilling
-                              ? '...'
-                              : context.tr('no_credit_packs'),
-                          style: TextStyle(
-                            color: AppConstants.textSecondary(context),
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: 12),
-                  ],
-                  const SizedBox(height: 6),
-                  CupertinoButton(
-                    padding: EdgeInsets.zero,
-                    minSize: 0,
-                    onPressed: _processing ? null : _restorePurchases,
-                    child: Text(
-                      context.tr('restore_purchases'),
-                      style: TextStyle(
-                        color: AppConstants.textSecondary(context),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  CupertinoButton(
-                    padding: EdgeInsets.zero,
-                    minSize: 0,
-                    onPressed: _processing ? null : _continueWithoutSubscribing,
-                    child: Text(
-                      context.tr('continue_free'),
-                      style: TextStyle(
-                        color: AppConstants.textSecondary(context).withValues(alpha: 0.8),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        decoration: TextDecoration.underline,
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                      height: MediaQuery.of(context).padding.bottom + 8),
-                ],
+                ),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _proBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        gradient: AppConstants.accentGradient,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(CupertinoIcons.star_fill, color: CupertinoColors.white, size: 12),
+          SizedBox(width: 5),
+          Text(
+            'PRO',
+            style: TextStyle(
+              color: CupertinoColors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
             ),
           ),
         ],
@@ -523,39 +523,432 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     );
   }
 
-  Widget _buildActionButton({
-    required String label,
-    required VoidCallback? onPressed,
-  }) {
-    return SizedBox(
-      width: double.infinity,
-      height: 50,
-      child: CupertinoButton(
-        padding: EdgeInsets.zero,
-        color: AppConstants.primaryColor,
-        borderRadius: BorderRadius.circular(25),
-        onPressed: onPressed,
-        child: _processing
-            ? const CupertinoActivityIndicator()
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    _loadingBilling ? '...' : label,
+  Widget _benefits() {
+    final items = [
+      (CupertinoIcons.bolt_fill, context.tr('pw_benefit_credits')),
+      (CupertinoIcons.videocam_fill, context.tr('pw_benefit_video')),
+      (CupertinoIcons.sparkles, context.tr('pw_benefit_quality')),
+      (CupertinoIcons.square_grid_2x2_fill, context.tr('pw_benefit_library')),
+    ];
+    return Column(
+      children: [
+        for (final (icon, text) in items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: AppConstants.primaryColor.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Icon(icon, size: 16, color: const Color(0xFFC9B8FF)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    text,
                     style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
                       color: CupertinoColors.white,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  const Icon(
-                    CupertinoIcons.arrow_right_circle_fill,
-                    color: CupertinoColors.white,
-                    size: 20,
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _tabs() {
+    Widget tab(int index, String label) {
+      final selected = _tabIndex == index;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => setState(() => _tabIndex = index),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? CupertinoColors.white : null,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: selected
+                    ? AppConstants.immersiveBackground
+                    : CupertinoColors.white.withValues(alpha: 0.7),
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppConstants.immersiveSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppConstants.immersiveBorder),
+      ),
+      child: Row(
+        children: [
+          tab(0, context.tr('subscriptions')),
+          tab(1, context.tr('buy_credits')),
+        ],
+      ),
+    );
+  }
+
+  Widget _bottomBar() {
+    final linkStyle = TextStyle(
+      color: CupertinoColors.white.withValues(alpha: 0.5),
+      fontSize: 12,
+      fontWeight: FontWeight.w500,
+    );
+    Widget link(String label, VoidCallback? onTap) => GestureDetector(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+        child: Text(label, style: linkStyle),
+      ),
+    );
+    Widget dot() => Text('·', style: linkStyle);
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        MediaQuery.paddingOf(context).bottom + 6,
+      ),
+      decoration: const BoxDecoration(
+        color: AppConstants.immersiveBackground,
+        border: Border(
+          top: BorderSide(color: AppConstants.immersiveBorder, width: 0.5),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_tabIndex == 0) ...[
+            GradientButton(
+              label: _loadingBilling
+                  ? '…'
+                  : context.tr('start_my_subscription'),
+              trailingIcon: CupertinoIcons.arrow_right,
+              loading: _processing,
+              onPressed: _loadingBilling || _selectedPackage == null
+                  ? null
+                  : _purchaseSelectedPackage,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              context.tr('pw_autorenew'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: CupertinoColors.white.withValues(alpha: 0.5),
+                fontSize: 11.5,
+              ),
+            ),
+          ],
+          const SizedBox(height: 4),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              link(
+                context.tr('restore_purchases'),
+                _processing ? null : _restorePurchases,
+              ),
+              dot(),
+              link(
+                context.tr('terms_of_use'),
+                () => _openLink('https://burakozkan.com/instagen_terms.html'),
+              ),
+              dot(),
+              link(
+                context.tr('privacy_policy'),
+                () => _openLink('https://burakozkan.com/instagen_privacy.html'),
+              ),
+            ],
+          ),
+          GestureDetector(
+            onTap: _processing ? null : _continueWithoutSubscribing,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 4),
+              child: Text(
+                context.tr('continue_free'),
+                style: TextStyle(
+                  color: CupertinoColors.white.withValues(alpha: 0.7),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// Abonelik planı kartı (v1.1)
+// ──────────────────────────────────────────────────────────────
+class _PlanCard extends StatelessWidget {
+  const _PlanCard({
+    required this.title,
+    required this.price,
+    required this.period,
+    required this.detail,
+    required this.selected,
+    required this.onTap,
+    this.badge,
+  });
+
+  final String title;
+  final String price;
+  final String period;
+  final String detail;
+  final String? badge;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap == null
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              onTap!();
+            },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          gradient: selected ? AppConstants.accentGradient : null,
+          color: selected ? null : AppConstants.immersiveBorder,
+          borderRadius: BorderRadius.circular(AppConstants.radiusL),
+        ),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            color: selected
+                ? const Color(0xFF1C1630)
+                : AppConstants.immersiveSurface,
+            borderRadius: BorderRadius.circular(AppConstants.radiusL - 2),
+          ),
+          child: Row(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: selected ? AppConstants.accentGradient : null,
+                  border: selected
+                      ? null
+                      : Border.all(
+                          color: CupertinoColors.white.withValues(alpha: 0.3),
+                          width: 1.5,
+                        ),
+                ),
+                child: selected
+                    ? const Icon(
+                        CupertinoIcons.checkmark,
+                        size: 13,
+                        color: CupertinoColors.white,
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            color: CupertinoColors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (badge != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: AppConstants.accentGradient,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              badge!,
+                              style: const TextStyle(
+                                color: CupertinoColors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      detail,
+                      style: TextStyle(
+                        color: CupertinoColors.white.withValues(alpha: 0.6),
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    price,
+                    style: const TextStyle(
+                      color: CupertinoColors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    '/ $period',
+                    style: TextStyle(
+                      color: CupertinoColors.white.withValues(alpha: 0.5),
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// Kredi paketi kartı (paywall Kredi sekmesi, v1.1)
+// ──────────────────────────────────────────────────────────────
+class _CreditCard extends StatelessWidget {
+  const _CreditCard({
+    required this.credits,
+    required this.price,
+    required this.photos,
+    required this.highlight,
+    required this.onTap,
+  });
+
+  final int credits;
+  final String price;
+  final int photos;
+  final bool highlight;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          gradient: highlight ? AppConstants.accentGradient : null,
+          color: highlight ? null : AppConstants.immersiveBorder,
+          borderRadius: BorderRadius.circular(AppConstants.radiusL),
+        ),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppConstants.immersiveSurface,
+            borderRadius: BorderRadius.circular(AppConstants.radiusL - 2),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  gradient: AppConstants.accentGradient,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  CupertinoIcons.bolt_fill,
+                  color: CupertinoColors.white,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$credits ${context.tr('credits')}',
+                      style: const TextStyle(
+                        color: CupertinoColors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      context
+                          .tr('pw_credit_detail')
+                          .replaceAll('{photos}', '$photos'),
+                      style: TextStyle(
+                        color: CupertinoColors.white.withValues(alpha: 0.6),
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: CupertinoColors.white,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  price,
+                  style: const TextStyle(
+                    color: AppConstants.immersiveBackground,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -693,121 +1086,6 @@ class _CreditPackOption extends StatelessWidget {
                   ),
                 ),
               ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ──────────────────────────────────────────────────────────────
-// Subscription Option (existing)
-// ──────────────────────────────────────────────────────────────
-class _SubscriptionOption extends StatelessWidget {
-  const _SubscriptionOption({
-    required this.title,
-    required this.price,
-    required this.description,
-    required this.tag,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String title;
-  final String price;
-  final String description;
-  final String? tag;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppConstants.primarySurface(context)
-              : AppConstants.surface(context),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: selected
-                ? AppConstants.primaryColor
-                : AppConstants.border(context),
-            width: selected ? 2 : 1,
-          ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: AppConstants.primaryColor.withValues(alpha: 0.2),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  )
-                ]
-              : null,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          color: AppConstants.textPrimary(context),
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      if (tag != null) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppConstants.primaryColor,
-                            borderRadius: BorderRadius.circular(7),
-                          ),
-                          child: Text(
-                            tag!,
-                            style: const TextStyle(
-                              color: CupertinoColors.white,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    description,
-                    style: TextStyle(
-                      color: AppConstants.textSecondary(context),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Text(
-              price,
-              style: TextStyle(
-                color: AppConstants.textPrimary(context),
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
           ],
         ),
       ),
@@ -994,32 +1272,3 @@ class _CreditPurchaseSheetState extends ConsumerState<CreditPurchaseSheet> {
   }
 }
 
-class _FeatureRow extends StatelessWidget {
-  const _FeatureRow({
-    required this.icon,
-    required this.text,
-  });
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, color: AppConstants.primaryColor, size: 20),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: AppConstants.textPrimary(context),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
