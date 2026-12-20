@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -8,21 +7,29 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 
-/// Prompt başlık/kategori/açıklamalarının gösterim dili.
-/// [PromptCatalogLoader.load] içinde uygulama diline göre ayarlanır.
-String _promptLang = 'en';
-
-/// `i18n: {"tr": {"title": "..."}}` varsa o dili, yoksa varsayılan alanı döner.
-String _localized(Map<String, dynamic> json, String key) {
-  final i18n = json['i18n'];
-  if (i18n is Map) {
-    final entry = i18n[_promptLang];
-    if (entry is Map) {
-      final value = entry[key]?.toString().trim();
-      if (value != null && value.isNotEmpty) return value;
+/// `i18n: {"tr": {"title": "...", "category": "...", "description": "..."}}`
+/// alanını okur. Gösterim dili ekranda seçilir (uygulama dili değişince anında).
+Map<String, Map<String, String>> _readI18n(Object? raw) {
+  if (raw is! Map) return const {};
+  final result = <String, Map<String, String>>{};
+  raw.forEach((lang, value) {
+    if (value is Map) {
+      result[lang.toString()] = value.map(
+        (k, v) => MapEntry(k.toString(), v?.toString() ?? ''),
+      );
     }
-  }
-  return json[key]?.toString() ?? '';
+  });
+  return result;
+}
+
+String _pick(
+  Map<String, Map<String, String>> i18n,
+  String lang,
+  String key,
+  String fallback,
+) {
+  final value = i18n[lang]?[key]?.trim();
+  return (value == null || value.isEmpty) ? fallback : value;
 }
 
 class PromptCatalog {
@@ -275,6 +282,7 @@ class PromptSceneTemplate {
     required this.subject,
     required this.scene,
     required this.styleHints,
+    this.i18n = const {},
   });
 
   final String id;
@@ -285,17 +293,26 @@ class PromptSceneTemplate {
   final Map<String, String> scene;
   final List<String> styleHints;
 
+  /// Dil koduna göre başlık/kategori/açıklama çevirileri.
+  final Map<String, Map<String, String>> i18n;
+
+  String titleFor(String lang) => _pick(i18n, lang, 'title', title);
+  String categoryFor(String lang) => _pick(i18n, lang, 'category', category);
+  String descriptionFor(String lang) =>
+      _pick(i18n, lang, 'description', description);
+
   factory PromptSceneTemplate.fromJson(Map<String, dynamic> json) {
     return PromptSceneTemplate(
       id: json['id']?.toString() ?? '',
-      title: _localized(json, 'title'),
-      category: _localized(json, 'category'),
-      description: _localized(json, 'description'),
+      title: json['title']?.toString() ?? '',
+      category: json['category']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
       subject: json['subject']?.toString() ?? '',
       scene: Map<String, String>.from(json['scene'] as Map? ?? const {}),
       styleHints: (json['styleHints'] as List<dynamic>? ?? const [])
           .map((item) => item.toString())
           .toList(),
+      i18n: _readI18n(json['i18n']),
     );
   }
 }
@@ -310,6 +327,7 @@ class PromptContentTemplate {
     required this.subject,
     required this.scene,
     required this.styleHints,
+    this.i18n = const {},
   });
 
   final String id;
@@ -321,24 +339,33 @@ class PromptContentTemplate {
   final Map<String, String> scene;
   final List<String> styleHints;
 
+  /// Dil koduna göre başlık/kategori/açıklama çevirileri.
+  final Map<String, Map<String, String>> i18n;
+
+  String titleFor(String lang) => _pick(i18n, lang, 'title', title);
+  String categoryFor(String lang) => _pick(i18n, lang, 'category', category);
+  String descriptionFor(String lang) =>
+      _pick(i18n, lang, 'description', description);
+
   factory PromptContentTemplate.fromJson(Map<String, dynamic> json) {
     return PromptContentTemplate(
       id: json['id']?.toString() ?? '',
-      title: _localized(json, 'title'),
-      category: _localized(json, 'category'),
-      description: _localized(json, 'description'),
+      title: json['title']?.toString() ?? '',
+      category: json['category']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
       textPrompt: json['textPrompt']?.toString() ?? '',
       subject: json['subject']?.toString() ?? '',
       scene: Map<String, String>.from(json['scene'] as Map? ?? const {}),
       styleHints: (json['styleHints'] as List<dynamic>? ?? const [])
           .map((item) => item.toString())
           .toList(),
+      i18n: _readI18n(json['i18n']),
     );
   }
 }
 
 class PromptCatalogLoader {
-  static const _cacheKey = 'prompt_templates_cache_v2';
+  static const _cacheKey = 'prompt_templates_cache_v3';
 
   /// Yükleme sırası:
   /// 1. Lokal JSON'dan base catalog'u yükle (composer, generation, advancedFields, contentAngles, starterScenes)
@@ -346,7 +373,6 @@ class PromptCatalogLoader {
   /// 3. Supabase başarısız olursa → SharedPreferences cache'inden dene
   /// 4. Cache de yoksa → lokal JSON'daki promptLibrary'yi kullan (fallback)
   static Future<PromptCatalog> load() async {
-    _promptLang = await _resolveLanguage();
     PromptCatalog baseCatalog;
     try {
       final raw = await rootBundle.loadString(
@@ -373,16 +399,6 @@ class PromptCatalogLoader {
 
     // Hiçbiri yok → lokal JSON'daki promptLibrary ile devam et
     return baseCatalog;
-  }
-
-  /// Uygulama dili: kullanıcı seçimi, yoksa cihaz dili.
-  static Future<String> _resolveLanguage() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString('language_code_v1');
-      if (saved != null && saved.isNotEmpty) return saved;
-    } catch (_) {}
-    return PlatformDispatcher.instance.locale.languageCode;
   }
 
   /// Supabase'den prompt_templates çek ve cache'le.
@@ -442,14 +458,15 @@ class PromptCatalogLoader {
 
     return PromptSceneTemplate(
       id: row['id']?.toString() ?? '',
-      title: _localized(row, 'title'),
-      category: _localized(row, 'category'),
-      description: _localized(row, 'description'),
+      title: row['title']?.toString() ?? '',
+      category: row['category']?.toString() ?? '',
+      description: row['description']?.toString() ?? '',
       subject: row['subject']?.toString() ?? '',
       scene: Map<String, String>.from(
         sceneJson.map((k, v) => MapEntry(k, v?.toString() ?? '')),
       ),
       styleHints: styleHints,
+      i18n: _readI18n(row['i18n']),
     );
   }
 

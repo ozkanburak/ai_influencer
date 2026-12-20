@@ -831,7 +831,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           }
           final item = angles[index - (hasLibrary ? 1 : 0)];
           return _chip(
-            label: item.title,
+            label: item.titleFor(context.l10n.locale.languageCode),
             selected: item.id == _selectedContentAngleId,
             onTap: () => _applyContentAngle(item),
           );
@@ -910,8 +910,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     required PromptContentTemplate? contentAngle,
   }) {
     final parts = <String>[
-      if (preset != null) preset.title,
-      if (contentAngle != null) contentAngle.title,
+      if (preset != null) preset.titleFor(context.l10n.locale.languageCode),
+      if (contentAngle != null)
+        contentAngle.titleFor(context.l10n.locale.languageCode),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),

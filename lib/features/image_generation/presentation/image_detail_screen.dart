@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/cupertino.dart';
 import '../../video/application/video_job_service.dart';
@@ -10,10 +11,10 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/billing/credit_service.dart';
-import '../../../core/constants/app_constants.dart';
 import '../../../core/media/image_export_service.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/widgets/app_image.dart';
+import '../../../core/widgets/gradient_button.dart';
 import '../../character_creation/presentation/character_state.dart';
 import '../../video/presentation/video_generation_sheet.dart';
 
@@ -182,50 +183,6 @@ class _ImageDetailScreenState extends ConsumerState<ImageDetailScreen> {
             child: Text(context.tr('settings')),
           ),
         ],
-      ),
-    );
-  }
-
-  final bool _isGeneratingVideo = false;
-
-  Widget _buildVideoGenerateButton() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: GestureDetector(
-        onTap: _isGeneratingVideo ? null : _openVideoGenerationSheet,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            gradient: AppConstants.accentGradient,
-            borderRadius: BorderRadius.circular(AppConstants.radiusM),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (_isGeneratingVideo)
-                const CupertinoActivityIndicator(
-                  color: CupertinoColors.white,
-                  radius: 10,
-                )
-              else ...[
-                const Icon(
-                  CupertinoIcons.videocam_fill,
-                  color: CupertinoColors.white,
-                  size: 18,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  context.tr('create_video_from_image'),
-                  style: const TextStyle(
-                    color: CupertinoColors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -458,140 +415,273 @@ class _ImageDetailScreenState extends ConsumerState<ImageDetailScreen> {
     }
   }
 
+  // ─────────────────────────────────────────────
+  // UI (v1.1): tam ekran görsel, üstte cam butonlar, altta aksiyon çubuğu
+  // ─────────────────────────────────────────────
+
+  void _close() {
+    if (context.canPop()) {
+      context.pop();
+      return;
+    }
+    context.go('/gallery');
+  }
+
+  Future<void> _openMoreMenu() async {
+    await showCupertinoModalPopup<void>(
+      context: context,
+      builder: (ctx) => CupertinoActionSheet(
+        actions: [
+          CupertinoActionSheetAction(
+            isDestructiveAction: true,
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              _reportImage();
+            },
+            child: Text(context.tr('report_content')),
+          ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          isDefaultAction: true,
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: Text(context.tr('cancel')),
+        ),
+      ),
+    );
+  }
+
+  Widget _glassButton({
+    required IconData icon,
+    required VoidCallback? onTap,
+    double size = 44,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: ClipOval(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: CupertinoColors.white.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: CupertinoColors.white.withValues(alpha: 0.18),
+                width: 0.5,
+              ),
+            ),
+            child: Icon(
+              icon,
+              color: CupertinoColors.white.withValues(
+                alpha: onTap == null ? 0.4 : 1,
+              ),
+              size: size * 0.45,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _labeledGlassButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback? onTap,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _glassButton(icon: icon, onTap: onTap, size: 52),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: TextStyle(
+            color: CupertinoColors.white.withValues(alpha: 0.85),
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
+    final hasMultiple = widget.imageUrls.length > 1;
+
     return CupertinoPageScaffold(
       backgroundColor: CupertinoColors.black,
-      child: SafeArea(
-        child: Stack(
-          children: [
-            Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    children: [
-                      CupertinoButton(
-                        minimumSize: Size.zero,
-                        padding: const EdgeInsets.all(8),
-                        onPressed: () {
-                          if (context.canPop()) {
-                            context.pop();
-                            return;
-                          }
-                          context.go('/gallery');
-                        },
-                        child: const Icon(
-                          CupertinoIcons.clear_circled_solid,
-                          color: CupertinoColors.white,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Görsel(ler)
+          if (widget.imageUrls.isEmpty)
+            const Center(
+              child: Icon(
+                CupertinoIcons.photo,
+                color: CupertinoColors.systemGrey,
+                size: 40,
+              ),
+            )
+          else
+            PageView.builder(
+              controller: _pageController,
+              onPageChanged: (index) => setState(() => _currentIndex = index),
+              itemCount: widget.imageUrls.length,
+              itemBuilder: (context, index) {
+                final imageUrl = widget.imageUrls[index];
+                final tag = widget.heroTagPrefix != null
+                    ? '${widget.heroTagPrefix}$index'
+                    : (widget.heroTag ?? imageUrl);
+                return Hero(
+                  tag: tag,
+                  child: InteractiveViewer(
+                    minScale: 1,
+                    maxScale: 4,
+                    child: AppImage(
+                      path: imageUrl,
+                      fit: BoxFit.contain,
+                      width: double.infinity,
+                      height: double.infinity,
+                      placeholder: const Center(
+                        child: CupertinoActivityIndicator(radius: 14),
+                      ),
+                      errorWidget: const Center(
+                        child: Icon(
+                          CupertinoIcons.exclamationmark_triangle_fill,
+                          color: CupertinoColors.systemGrey,
+                          size: 36,
                         ),
                       ),
-                      CupertinoButton(
-                        minimumSize: Size.zero,
-                        padding: const EdgeInsets.all(8),
-                        onPressed: _reportImage,
-                        child: const Icon(
-                          CupertinoIcons.flag,
-                          color: CupertinoColors.white,
-                        ),
-                      ),
-                      const Spacer(),
-                      CupertinoButton(
-                        minimumSize: Size.zero,
-                        padding: const EdgeInsets.all(8),
-                        onPressed: _isProcessing ? null : _downloadImage,
-                        child: const Icon(
-                          CupertinoIcons.arrow_down_circle,
-                          color: CupertinoColors.white,
-                        ),
-                      ),
-                      CupertinoButton(
-                        minimumSize: Size.zero,
-                        padding: const EdgeInsets.all(8),
-                        onPressed: _isProcessing ? null : _shareImage,
-                        child: const Icon(
-                          CupertinoIcons.share,
-                          color: CupertinoColors.white,
-                        ),
-                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+
+          // Üst karartma + butonlar
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Container(
+                height: topInset + 90,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      CupertinoColors.black.withValues(alpha: 0.55),
+                      CupertinoColors.black.withValues(alpha: 0),
                     ],
                   ),
                 ),
-                // Video oluştur butonu
-                _buildVideoGenerateButton(),
-                Expanded(
-                  child: widget.imageUrls.isEmpty
-                      ? const Center(
-                          child: Text(
-                            'No image selected',
-                            style: TextStyle(color: CupertinoColors.systemGrey),
-                          ),
-                        )
-                      : PageView.builder(
-                          controller: _pageController,
-                          onPageChanged: (index) {
-                            setState(() {
-                              _currentIndex = index;
-                            });
-                          },
-                          itemCount: widget.imageUrls.length,
-                          itemBuilder: (context, index) {
-                            final imageUrl = widget.imageUrls[index];
-                            final tag = widget.heroTagPrefix != null 
-                                ? '${widget.heroTagPrefix}$index' 
-                                : (widget.heroTag ?? imageUrl);
-                                
-                            return Center(
-                              child: Hero(
-                                tag: tag,
-                                child: InteractiveViewer(
-                                  panEnabled: true,
-                                  minScale: 0.5,
-                                  maxScale: 4.0,
-                                  child: AppImage(
-                                    path: imageUrl,
-                                    fit: BoxFit.contain,
-                                    width: double.infinity,
-                                    height: double.infinity,
-                                    placeholder: const CupertinoActivityIndicator(
-                                      radius: 16,
-                                    ),
-                                    errorWidget: const Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          CupertinoIcons
-                                              .exclamationmark_triangle_fill,
-                                          color: CupertinoColors.systemGrey,
-                                          size: 40,
-                                        ),
-                                        SizedBox(height: 8),
-                                        Text(
-                                          'Failed to load image',
-                                          style: TextStyle(
-                                            color: CupertinoColors.systemGrey,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
+              ),
+            ),
+          ),
+          Positioned(
+            top: topInset + 8,
+            left: 16,
+            right: 16,
+            child: Row(
+              children: [
+                _glassButton(icon: CupertinoIcons.xmark, onTap: _close),
+                const Spacer(),
+                if (hasMultiple)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
                         ),
+                        color: CupertinoColors.white.withValues(alpha: 0.14),
+                        child: Text(
+                          '${_currentIndex + 1} / ${widget.imageUrls.length}',
+                          style: const TextStyle(
+                            color: CupertinoColors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                const Spacer(),
+                _glassButton(
+                  icon: CupertinoIcons.ellipsis,
+                  onTap: _openMoreMenu,
                 ),
               ],
             ),
-            if (_isProcessing)
-              Container(
-                color: CupertinoColors.black.withValues(alpha: 0.5),
-                child: const Center(
-                  child: CupertinoActivityIndicator(radius: 16),
+          ),
+
+          // Alt karartma + aksiyon çubuğu
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 48, 20, 16),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    CupertinoColors.black.withValues(alpha: 0),
+                    CupertinoColors.black.withValues(alpha: 0.75),
+                  ],
                 ),
               ),
-          ],
-        ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _labeledGlassButton(
+                    icon: CupertinoIcons.arrow_down_to_line,
+                    label: context.tr('detail_save'),
+                    onTap: _isProcessing ? null : _downloadImage,
+                  ),
+                  const SizedBox(width: 14),
+                  _labeledGlassButton(
+                    icon: CupertinoIcons.share,
+                    label: context.tr('detail_share'),
+                    onTap: _isProcessing ? null : _shareImage,
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 0),
+                      child: GradientButton(
+                        label: context.tr('detail_animate'),
+                        icon: CupertinoIcons.videocam_fill,
+                        height: 52,
+                        onPressed: widget.imageUrls.isEmpty
+                            ? null
+                            : _openVideoGenerationSheet,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          if (_isProcessing)
+            Container(
+              color: CupertinoColors.black.withValues(alpha: 0.5),
+              child: const Center(
+                child: CupertinoActivityIndicator(
+                  radius: 16,
+                  color: CupertinoColors.white,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -163,7 +163,10 @@ class _PromptLibrarySheetState extends State<PromptLibrarySheet> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          cat,
+                          _grouped[cat]?.first.categoryFor(
+                                context.l10n.locale.languageCode,
+                              ) ??
+                              cat,
                           style: TextStyle(
                             color: isActive
                                 ? AppConstants.primaryColor
@@ -257,7 +260,7 @@ class _PromptLibrarySheetState extends State<PromptLibrarySheet> {
               children: [
                 Expanded(
                   child: Text(
-                    template.title,
+                    template.titleFor(context.l10n.locale.languageCode),
                     style: TextStyle(
                       color: AppConstants.textPrimary(context),
                       fontSize: 16,
@@ -294,7 +297,7 @@ class _PromptLibrarySheetState extends State<PromptLibrarySheet> {
             ),
             const SizedBox(height: 4),
             Text(
-              template.description,
+              template.descriptionFor(context.l10n.locale.languageCode),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

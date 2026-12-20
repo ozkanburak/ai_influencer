@@ -104,6 +104,9 @@ class AppLocalizations {
 
   static const _localizedValues = {
     'en': {
+      'detail_save': 'Save',
+      'detail_share': 'Share',
+      'detail_animate': 'Turn into video',
       'home_prompt_optional': 'Optional: add your own detail (e.g. red coat, laughing)',
       'pw_title': 'Grow your AI influencer',
       'pw_subtitle': 'Photos and videos with one subscription. Credits renew every period.',
@@ -341,6 +344,9 @@ class AppLocalizations {
           'I would like to report the following content for moderation:\n\nURL: {url}\n\nReason: ',
     },
     'tr': {
+      'detail_save': 'Kaydet',
+      'detail_share': 'Paylaş',
+      'detail_animate': 'Videoya Dönüştür',
       'home_prompt_optional': 'İsteğe bağlı: kendi detayını ekle (ör. kırmızı mont, gülerken)',
       'pw_title': 'AI influencer’ını büyüt',
       'pw_subtitle': 'Fotoğraf ve video tek abonelikte. Krediler her dönem yenilenir.',
@@ -579,6 +585,9 @@ class AppLocalizations {
           'Aşağıdaki içeriği inceleme için bildirmek istiyorum:\n\nURL: {url}\n\nNeden: ',
     },
     'de': {
+      'detail_save': 'Speichern',
+      'detail_share': 'Teilen',
+      'detail_animate': 'Als Video',
       'home_prompt_optional': 'Optional: eigenes Detail hinzufügen (z. B. roter Mantel, lachend)',
       'pw_title': 'Lass deinen AI-Influencer wachsen',
       'pw_subtitle': 'Fotos und Videos in einem Abo. Credits erneuern sich jede Periode.',
@@ -806,6 +815,9 @@ class AppLocalizations {
           'Ich möchte den folgenden Inhalt zur Moderation melden:\n\nURL: {url}\n\nGrund: ',
     },
     'ru': {
+      'detail_save': 'Сохранить',
+      'detail_share': 'Поделиться',
+      'detail_animate': 'Оживить в видео',
       'home_prompt_optional': 'Необязательно: добавь деталь (напр. красное пальто, смеётся)',
       'pw_title': 'Развивай своего AI-инфлюенсера',
       'pw_subtitle': 'Фото и видео в одной подписке. Кредиты обновляются каждый период.',
@@ -1028,6 +1040,9 @@ class AppLocalizations {
           'Я хотел бы сообщить о следующем контенте для модерации:\n\nURL: {url}\n\nПричина: ',
     },
     'fr': {
+      'detail_save': 'Enregistrer',
+      'detail_share': 'Partager',
+      'detail_animate': 'En vidéo',
       'home_prompt_optional': 'Optionnel : ajoute un détail (ex. manteau rouge, en riant)',
       'pw_title': 'Fais grandir ton influenceur IA',
       'pw_subtitle': 'Photos et vidéos dans un seul abonnement. Crédits renouvelés à chaque période.',
@@ -1257,6 +1272,9 @@ class AppLocalizations {
           'Je souhaite signaler le contenu suivant pour modération :\n\nURL : {url}\n\nMotif : ',
     },
     'it': {
+      'detail_save': 'Salva',
+      'detail_share': 'Condividi',
+      'detail_animate': 'Trasforma in video',
       'home_prompt_optional': 'Facoltativo: aggiungi un dettaglio (es. cappotto rosso, mentre ride)',
       'pw_title': 'Fai crescere il tuo influencer IA',
       'pw_subtitle': 'Foto e video in un solo abbonamento. Crediti rinnovati a ogni periodo.',
@@ -1480,6 +1498,9 @@ class AppLocalizations {
           'Desidero segnalare il seguente contenuto per la moderazione:\n\nURL: {url}\n\nMotivo: ',
     },
     'pt': {
+      'detail_save': 'Salvar',
+      'detail_share': 'Compartilhar',
+      'detail_animate': 'Transformar em vídeo',
       'home_prompt_optional': 'Opcional: adicione um detalhe (ex. casaco vermelho, rindo)',
       'pw_title': 'Faça seu influenciador IA crescer',
       'pw_subtitle': 'Fotos e vídeos em uma assinatura. Créditos renovados a cada período.',
